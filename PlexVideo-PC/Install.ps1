@@ -7,10 +7,24 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# Shared renderer builds from Digamma PC, Spotify and Plex releases.
+# A different local build could be newer or customized. Leave it untouched.
+$previousRenderers = @(
+    '7C23485475E8C70D4EBE727BA48FC259C10638DE776A3ADD90A61E0425BAB376' # Digamma 0.5.1
+    '69DC9A9A0E18F435F376179AB703539023C3C363A1B929EC3407F4453EC90E85' # Digamma 0.5.2
+    '4B90796CB3AFC701213F0E970C5452F4DDF9D0317978EF938489AC0746065D34' # Digamma 0.5.3
+    'D462EB5F202576023D16554C87191F7ED6CC879C27BB29A8D6ED87E0C6DEC206' # Spotify 0.1.0
+    '8241BE8308426DCD4E9F5FD6971E23B3BF2AEF6A0FBA8549E0B8ABD04B8A2FF3' # Theme update
+    '2FF1B9B919A858A04EAF9794D8B5C2BAD079367D19C9C2DE772996894F6046FE' # Plex Video
+    '949A826DE8617FB2A6CD49C5239FBC9BD882511A442BD8C06C1FE30550F293C3' # Plex 0.1.1
+)
 # Upgrade only the legacy music player. Keep the working audio-focus build
 # even when rebuilding the package produces a differently timestamped DLL.
 $oldMusicHash = '2A100C7D4191AF81E3970C3E1E440D836CECD03601B0A5924D4BEC81D4E282D5'
-$focusMusicHash = '957D96D657EB28A32F2FDA66F463B6CC64E7D595D5C17020554867F6782093B1'
+$focusMusicHashes = @(
+    '957D96D657EB28A32F2FDA66F463B6CC64E7D595D5C17020554867F6782093B1' # Plex Video
+    '8440EE3F11437C64C24164A85612058D82F991F5EFD73715E45E7E3DF41900AE' # Plex 0.1.1
+)
 $music = 'mods\Plexify\Player.dll'
 
 function Get-PlexVideoDigest([string]$Path) {
@@ -73,7 +87,10 @@ foreach ($name in $package) {
     $incoming = Get-PlexVideoDigest $source
     $before = if (Test-PlexVideoPath $target $false) { Get-PlexVideoDigest $target }
     if ($before -eq $incoming) { continue }
-    if ($name -eq $music -and $before -eq $focusMusicHash) { continue }
+    if ($name -eq 'mods\Digamma.dll' -and $before -and $before -notin $previousRenderers) {
+        throw "Unrecognized shared renderer at $target. No files changed. Check for a newer release or move this DLL outside mods before retrying."
+    }
+    if ($name -eq $music -and $before -in $focusMusicHashes) { continue }
     if ($name -eq $music -and $before -ne $oldMusicHash) {
         Write-Warning "Unrecognized music player version. Leaving $music unchanged. Automatic audio focus may be unavailable."
         continue

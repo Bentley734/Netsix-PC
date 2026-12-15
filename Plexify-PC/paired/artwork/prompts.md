@@ -23,3 +23,16 @@ Use case: style-transfer, color variants of one graphic asset. Input image is th
 ### [Golden Hour](golden.png)
 
 Use case: style-transfer, color variants of one graphic asset. Input image is the finished transparent Digamma logo used by a phone game app. Make a precise color-only edit of this file. Preserve exact composition and scale of the circular F, concentric rims and highlights, the uppercase title "DIGAMMA" (D I G A M M A) in exactly this typeface, all gaps and margins. Keep the silhouetted palms inside the badge. Keep the true transparent alpha background, negative space, and letter counters. Never add other text, new objects, background, scenery, a backing plate, or a frame. Keep crisp, high contrast polished edges ready for use on both light and dark phone backgrounds. Recolor this badge and lettering as follows. Warm sunlit golden-hour. Retain the sunset in the F, shift toward glowing champagne, warm orange, cream, amber and apricot #ffbf72 glints. Plum inner disc. Warm silver gold chrome title with aubergine edging.
+
+## Music and video artwork
+
+The original Spotify and Plex palm icons are the Vice Pink variants in `icons/spotify` and `icons/plex`. The other seven variants of each were made with ImageGen using the originals and the corresponding Digamma menu palettes. The icon importer keeps the discs at the same size, removes exterior padding and prepares the native textures. The splash renderer uses the actual PC menu backgrounds and adds app-specific lettering, a waveform for Spotify and a filmstrip for Plex.
+
+To refresh prepared assets after changing the artwork, run these commands from `paired` with the sibling Digamma PC source tree and its LLVM-MinGW tools. Normal builds use the prepared assets.
+
+```powershell
+.\artwork\icons.ps1 -App digamma -DigammaHeader ..\..\Digamma\pc\icon_tiles.h
+.\artwork\icons.ps1 -App spotify
+.\artwork\icons.ps1 -App plex
+.\artwork\render-media.ps1
+```

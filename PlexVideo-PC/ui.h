@@ -9,6 +9,7 @@ enum menu_style {
     GOLDEN_HOUR_DARK, VICE_PINK_DARK, MENU_STYLES
 };
 enum shelf { LIBRARIES, MOVIES, SHOWS, SEASONS, EPISODES, WATCH };
+enum setting { SET_STYLE, SET_ICON, SET_QUALITY, SET_VOLUME, SET_COUNT };
 struct location {
     enum shelf kind;
     int offset, row;
@@ -17,6 +18,8 @@ struct location {
 struct ui {
     struct location stack[4];
     enum menu_style style;
+    uint8_t icon_choice; // 0 follows the theme, 1..MENU_STYLES pins a specific icon.
+    int settings, setting, settings_focus;
     int depth, loading, error, local, player, paused, pad, volume, high;
     int frame_ready, seek, next_ready, autoplay, saved;
     char message[128];

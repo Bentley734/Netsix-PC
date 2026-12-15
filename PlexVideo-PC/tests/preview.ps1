@@ -31,7 +31,9 @@ function Export-PlexPreview([string[]]$Pages,[string]$Path,[int]$Columns,[int]$W
 }
 
 Export-PlexPreview @('home','list','player') 'docs\preview.png' 3 432
-foreach ($page in 'home','list','player') {
+Export-PlexPreview @('settings-button','settings','fixed-icon') 'docs\settings.png' 3 432
+Export-PlexPreview @('option-0','option-1','option-2','option-3') 'build\settings-rows.png' 4 432
+foreach ($page in 'home','list','player','settings') {
     $pages = foreach ($index in 0,1,2,3,4,6,5,7) { "$page-$index" }
     $path = if ($page -eq 'home') { 'docs\themes.png' } else { "build\$page-themes.png" }
     Export-PlexPreview $pages $path 4 324

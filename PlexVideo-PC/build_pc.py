@@ -19,9 +19,10 @@ CORE = ["app.c", "view.c", "catalog.c", "history.c", "art.c", "plex_video.c", "r
         "plex_timeline.c", "video_player.c", "net.c"]
 LIBS = ["-lgdi32", "-lxinput1_4", "-lwinhttp", "-lole32", "-lwindowscodecs"]
 THEMES = ("iphone", "iphone-dark", "liquid-glass", "liquid-glass-dark",
-          "golden-hour", "golden-hour-dark", "vice-pink", "vice-pink-dark")
+          "golden-hour", "vice-pink", "golden-hour-dark", "vice-pink-dark")
 DOCS = ["Install.ps1", "README.md", "NOTICE.txt", "LICENSE", "docs/preview.png",
-        "docs/themes.png", "docs/gallery.md", *[f"docs/themes/{name}.png" for name in THEMES]]
+        "docs/pc-plex-icons.png", "docs/pc-plex-splashes.png",
+        "docs/themes.png", "docs/settings.png", "docs/gallery.md", *[f"docs/themes/{name}.png" for name in THEMES]]
 FILES = [*DOCS,
          "mods/PlexVideo/Player.dll", "mods/PlexVideo/plex.txt.example", "mods/Plexify/Player.dll",
          "mods/Digamma.dll"]
@@ -53,16 +54,22 @@ def test(cc, ffmpeg):
 
 def package():
     # Ship only built modules, example settings and whitelisted source files.
-    name = OUT / "Plex-PC-v0.1.1-win64.zip"
+    name = OUT / "Plex-PC-v0.1.2-win64.zip"
     sources = set()
     for folder, patterns in [
         (ROOT, ["*.c", "*.h", "*.ps1", "build_pc.py", ".gitignore", "icon.png", "tests/*.c",
                 "tests/*.py", "tests/*.ps1", *DOCS]),
         (MUSIC, ["*.c", "*.h", "build_pc.py", "Install.ps1", ".gitignore", ".gitattributes",
                  "tests/*.py", "tests/*.c", "tests/*.ps1", "tests/tone.mp3", "assets/icon.png",
-                 "docs/icon.png", "docs/library.png", "docs/preview.png", "docs/screens.png", "docs/pc-splashes.png",
-                 "vendor/dr_mp3.*", "paired/*.py", "paired/Cargo.*", "paired/LICENSE*",
-                 "paired/src/**/*.rs", "paired/assets/intro/*.png", "paired/assets/plexvideo.rgba",
+                 "docs/icon.png", "docs/icon-picker.png", "docs/pc-icon-pickers.png", "docs/library.png", "docs/preview.png", "docs/screens.png", "docs/pc-splashes.png",
+                 "vendor/dr_mp3.*", "paired/.gitignore", "paired/*.py", "paired/Cargo.*", "paired/LICENSE*",
+                 "paired/src/**/*.rs", "paired/assets/intro/*.png", "paired/assets/icons/*.rgba",
+                 "paired/artwork/icons/*.png", "paired/artwork/icons.ps1", "paired/artwork/icons/*/*.png",
+                 "paired/assets/intro/*/*.png", "paired/assets/icons/*/*.rgba", "paired/assets/headers/spotify/*.bgra",
+                 "paired/artwork/render-media.c", "paired/artwork/render-media.ps1",
+                 "docs/pc-spotify-icons.png", "docs/pc-spotify-splashes.png", "docs/pc-plex-icons.png", "docs/pc-plex-splashes.png",
+                 "docs/pc-digamma-icons.png",
+                 "paired/assets/plexvideo.rgba",
                  "paired/artwork/*.png", "paired/artwork/render.c", "paired/artwork/render.ps1",
                  "paired/artwork/prompts.md"]),
     ]:
@@ -73,7 +80,6 @@ def package():
             z.write(OUT / file, file)
         for f in sorted(sources):
             z.write(f, Path("source") / f.relative_to(ROOT.parent))
-        z.write(HOST / "build/digamma.rgba", "source/Plexify-PC/paired/assets/digamma.rgba")
     with ZipFile(name) as z:
         assert not z.testzip()
         assert not any(Path(f).name.lower() in ("plex.txt", "resume.txt", "prefs.bin") for f in z.namelist())
@@ -97,8 +103,10 @@ def main():
     (OUT / "docs/themes").mkdir(parents=True, exist_ok=True)
     (OUT / "mods/Plexify").mkdir(exist_ok=True)
     (ROOT / "docs").mkdir(exist_ok=True)
-    ps("icon.ps1")
-    (OUT / "icon.rc").write_text('101 RCDATA "../Plexify-PC/paired/assets/plexvideo.rgba"\n', encoding="ascii")
+    # Match the saved menu_style enum and the shared iFruit artwork.
+    resources = "".join(f'{101+i} RCDATA "../Plexify-PC/paired/assets/icons/plex/{name}.rgba"\n'
+                        for i, name in enumerate(THEMES))
+    (OUT / "icon.rc").write_text(resources, encoding="ascii")
     run(tools / "x86_64-w64-mingw32-windres.exe", "-i", "build/icon.rc", "-o", "build/icon.o")
     run(cc, *FLAGS, "-shared", "-s", *CORE, "build/icon.o", *LIBS, "-o", DATA / "Player.dll")
     run(cc, *FLAGS, "tests/preview.c", "view.c", "build/icon.o", "-lgdi32", "-o", OUT / "preview.exe")

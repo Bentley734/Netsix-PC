@@ -66,6 +66,67 @@ static int themes(const char *page)
     return snapshot(name);
 }
 
+// The icon row stays in place as the selection moves. Each slot should show
+// different artwork, with exactly one accent ring around the current choice.
+static int icon_picker(void)
+{
+    uint64_t tiles[MENU_STYLES+1];
+    uint32_t accent=0;
+    for (int choice=0;choice<=MENU_STYLES;++choice) {
+        screen.icon_choice=(uint8_t)choice;
+        const uint8_t *p=draw(&screen);
+        if (!p) return 0;
+        for (int i=0;i<=MENU_STYLES;++i) {
+            int center=2*(56+40*i);
+            uint32_t ring=((const uint32_t *)p)[2*495*WIDTH+center];
+            if (!choice && !i) accent=ring;
+            if ((ring==accent)!=(choice==i)) {
+                fprintf(stderr,"Wrong ring at %d for choice %d\n",i,choice);
+                return 0;
+            }
+            uint64_t hash=0;
+            for (int y=2*505;y<2*523;++y)
+                for (int x=center-18;x<center+18;++x)
+                    hash=hash*131+((const uint32_t *)p)[y*WIDTH+x];
+            if (!choice) {
+                for (int j=0;j<i;++j) if (tiles[j]==hash) {
+                    fprintf(stderr,"Duplicate icon slots %d and %d\n",i,j);
+                    return 0;
+                }
+                tiles[i]=hash;
+            } else if (tiles[i]!=hash) {
+                fprintf(stderr,"Icon %d changed for choice %d\n",i,choice);
+                return 0;
+            }
+        }
+    }
+    screen.pad=0;
+    screen.icon_choice=LIQUID_GLASS_DARK+1;
+    int ok=snapshot("build/fixed-icon.bgra");
+    screen.pad=1;
+    screen.icon_choice=0;
+    return ok;
+}
+
+// Changing the icon alone must invalidate the cached playback header, even
+// when the player returns to the same title with unchanged theme and quality.
+static int pinned_icons(void)
+{
+    uint64_t headers[MENU_STYLES+1];
+    for (int choice=0;choice<=MENU_STYLES;++choice) {
+        screen.icon_choice=(uint8_t)choice;
+        const uint8_t *p=draw(&screen);
+        if (!p || memcmp(p+212*WIDTH*4,screen.pixels,WIDTH*486*4)) return 0;
+        uint64_t hash=0;
+        for (int y=44;y<120;++y)
+            for (int x=44*4;x<120*4;++x) hash=hash*131+p[y*WIDTH*4+x];
+        for (int prev=1;prev<choice;++prev) if (headers[prev]==hash) return 0;
+        headers[choice]=hash;
+    }
+    screen.icon_choice=0;
+    return headers[0]==headers[screen.style+1];
+}
+
 int main(void)
 {
     screen.pad=1;
@@ -75,6 +136,19 @@ int main(void)
     screen.page=(struct pv_page){4,4,{{.title="Movies"},{.title="TV Shows",.kind=PV_SHOW},
         {.title="Documentaries"},{.title="Miniseries",.kind=PV_SHOW}}};
     if (!themes("home")) return 1;
+    screen.settings_focus=1;
+    if (!snapshot("build/settings-button.bgra")) return 1;
+    screen.settings_focus=0;
+    screen.settings=1;
+    screen.setting=SET_ICON;
+    if (!themes("settings") || !icon_picker()) return 1;
+    for (int i=0; i<SET_COUNT; ++i) {
+        screen.setting=i;
+        char file[72];
+        snprintf(file,sizeof file,"build/option-%d.bgra",i);
+        if (!snapshot(file)) return 1;
+    }
+    screen.settings=0;
     screen.depth=1;
     screen.stack[1]=(struct location){.kind=MOVIES,.parent={.title="Movies"},.row=1};
     screen.page=(struct pv_page){4,28,{{.title="Beyond the Bay",.duration_ms=6490000},
@@ -87,7 +161,7 @@ int main(void)
     screen.status=(struct video_status){.state=VIDEO_PLAYING,.audio_available=1,.position_seconds=2036};
     screen.w=864; screen.h=486;
     landscape(screen.pixels,864,486,1);
-    if (!themes("player")) return 1;
+    if (!themes("player") || !pinned_icons()) return 1;
     screen.pad=0;
     screen.w=screen.h=864;
     screen.next_ready=1;
@@ -103,7 +177,7 @@ int main(void)
         if (!draw(&screen)) return 1;
     }
     if (!snapshot("build/error.bgra")) return 1;
-    puts("Eight distinct Plex themes verified on library, list and playback frames. Video pixels unchanged.");
+    puts("All eight Plex themes verified in Libraries, Settings, title lists and playback. Video pixels unchanged.");
     view_destroy();
     return 0;
 }

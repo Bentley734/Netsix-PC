@@ -6,7 +6,7 @@ mod player;
 
 #[cfg(test)]
 pub(crate) fn preview_intro(style: usize) -> Vec<u8> {
-    intro_style::frame(style).unwrap()
+    intro_style::frame(crate::phone_screen::PhoneApp::Digamma, style).unwrap()
 }
 
 /// # Safety
@@ -17,6 +17,12 @@ pub unsafe fn install(base: usize, size: usize) {
     if let Err(e) = unsafe { hooks::prologues_intact(base, size) } {
         phone_screen::diag_log(&format!("not installed: {e:#}"));
         return;
+    }
+    // Read only the installed apps' theme choices before the first binding.
+    for app in intro_style::APPS {
+        if player::player_path(app).is_some_and(|path| path.is_file()) {
+            intro_style::refresh(app);
+        }
     }
     // SAFETY: every prologue checked; the title has not started.
     match unsafe { hooks::install(base) } {

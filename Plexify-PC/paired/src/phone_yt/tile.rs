@@ -1,17 +1,48 @@
 //! Native app entries for the VODKA phone. SPDX-License-Identifier: GPL-3.0-only
+use super::super::intro_style;
 use super::{PhoneApp, STOCK_PHONE_APP_IDS, is_readable_ptr, joaat_lower};
 use std::ffi::{CStr, c_void};
 use std::sync::{OnceLock, atomic::AtomicUsize};
+
+type Pixels = [u8; 256 * 256 * 4];
+
+// The renderer can retain a previously bound texture. Give each style an
+// immutable ID and its own lazy texture cache, never overwrite live pixels.
+pub(super) struct Icon {
+    pub texture: u64,
+    pub pixels: &'static Pixels,
+    pub texture_ptr: AtomicUsize,
+}
 
 pub(super) struct Entry {
     pub app: PhoneApp,
     pub id: u32,
     pub label: u32,
     pub name: &'static CStr,
-    pub texture: u64,
-    pub pixels: &'static [u8; 256*256*4],
-    pub texture_ptr: AtomicUsize,
-    row: OnceLock<Tile>,
+    icons: Box<[Icon]>,
+    rows: OnceLock<Box<[Tile]>>,
+}
+
+impl Entry {
+    fn style(&self) -> usize {
+        intro_style::selected(self.app)
+    }
+
+    pub(super) fn selected(&self) -> &Icon {
+        &self.icons[self.style()]
+    }
+
+    fn row(&self) -> Option<&Tile> {
+        self.rows.get()?.get(self.style())
+    }
+}
+
+fn icons(first: u64, variants: &[&'static Pixels]) -> Box<[Icon]> {
+    variants.iter().enumerate().map(|(i, pixels)| Icon {
+        texture: first + i as u64,
+        pixels,
+        texture_ptr: AtomicUsize::new(0),
+    }).collect()
 }
 
 fn catalog(present: impl Fn(PhoneApp) -> bool) -> Vec<Entry> {
@@ -19,23 +50,20 @@ fn catalog(present: impl Fn(PhoneApp) -> bool) -> Vec<Entry> {
         Entry {
             app: PhoneApp::Digamma, name: c"Digamma",
             id: joaat_lower(b"APP_DIGAMMA"), label: joaat_lower(b"CT_DIGAMMA"),
-            texture: 0x4447_414d_4d41_0001,
-            pixels: include_bytes!("../../build/digamma.rgba"),
-            texture_ptr: AtomicUsize::new(0), row: OnceLock::new(),
+            icons: icons(0x4447_414d_4d41_0001, &intro_style::DIGAMMA.icons),
+            rows: OnceLock::new(),
         },
         Entry {
             app: PhoneApp::Plexify, name: c"Spotify",
             id: joaat_lower(b"APP_PLEXIFY"), label: joaat_lower(b"CT_PLEXIFY"),
-            texture: 0x504c_4558_4659_0001,
-            pixels: include_bytes!("../../build/plexify.rgba"),
-            texture_ptr: AtomicUsize::new(0), row: OnceLock::new(),
+            icons: icons(0x504c_4558_4659_0001, &intro_style::SPOTIFY.icons),
+            rows: OnceLock::new(),
         },
         Entry {
             app: PhoneApp::PlexVideo, name: c"Plex",
             id: joaat_lower(b"APP_PLEXVIDEO"), label: joaat_lower(b"CT_PLEXVIDEO"),
-            texture: 0x504c_5856_4944_0001,
-            pixels: include_bytes!("../../assets/plexvideo.rgba"),
-            texture_ptr: AtomicUsize::new(0), row: OnceLock::new(),
+            icons: icons(0x504c_5856_4944_0001, &intro_style::PLEX.icons),
+            rows: OnceLock::new(),
         },
     ].into_iter().filter(|item| present(item.app)).collect()
 }
@@ -53,8 +81,11 @@ pub(super) fn focused(value: u8) -> Option<&'static Entry> {
     entries().iter().find(|item| item.app as u8 == value)
 }
 
-pub(super) fn icon(id: u64) -> Option<&'static Entry> {
-    entries().iter().find(|item| item.texture == id)
+pub(super) fn icon(id: u64) -> Option<(&'static Entry, &'static Icon)> {
+    entries().iter().find_map(|entry| {
+        let offset = id.checked_sub(entry.icons[0].texture)?;
+        Some((entry, entry.icons.get(offset as usize)?))
+    })
 }
 
 // On the supported x64 build each list item consists of exactly two words.
@@ -161,18 +192,18 @@ impl Tile {
             return None;
         }
         for item in entries {
-            item.row.get_or_init(|| Self {
+            item.rows.get_or_init(|| item.icons.iter().map(|icon| Self {
                 row_type,
                 data: Box::new(AppData {
                     data_type,
                     app_id: item.id,
                     label: item.label,
-                    texture: item.texture,
+                    texture: icon.texture,
                     notification: 0,
                     enabled: 1,
                     reserved: [0; 6],
                 }),
-            });
+            }).collect());
         }
         let bytes = data as *const u8;
         // SAFETY: the two existing AppData fields are inside the validated row.
@@ -201,7 +232,7 @@ pub(super) fn bind_extra(
 ) -> bool {
     let Some(offset) = index.checked_sub(count) else { return false; };
     let Some(item) = entries.get(offset as usize) else { return false; };
-    if let Some(tile) = item.row.get() {
+    if let Some(tile) = item.row() {
         bind(tile);
     }
     true
@@ -211,7 +242,7 @@ pub(super) fn bind_extra(
 // consecutive indices and the callback's request to stop at the first match.
 pub(super) fn enumerate(entries: &[Entry], start: i32, mut visit: impl FnMut(i32, &Tile) -> i32) {
     for (offset, item) in entries.iter().enumerate() {
-        let Some(tile) = item.row.get() else { break; };
+        let Some(tile) = item.row() else { break; };
         if visit(start + offset as i32, tile) == 1 { break; }
     }
 }
@@ -334,11 +365,11 @@ mod tests {
         // An unfamiliar stock row cannot become the template just because
         // the row three places over is News.
         unsafe { Tile::observe(&cache, rows[3].as_mut_ptr().cast()) };
-        assert!(cache.iter().all(|item| item.row.get().is_none()));
+        assert!(cache.iter().all(|item| item.row().is_none()));
         for index in [0, 3, 6] {
             unsafe { Tile::observe(&cache, rows[index].as_mut_ptr().cast()) };
         }
-        let tile = cache[0].row.get().unwrap();
+        let tile = cache[0].row().unwrap();
         assert_eq!(tile.row_type() as usize, mt);
         assert_eq!(tile.data.data_type, messages[0]);
         assert_eq!(messages[1], 0xde4c1007);
@@ -363,7 +394,7 @@ mod tests {
                     let app = &cache[(index - count) as usize];
                     assert_eq!(id, app.id);
                     assert_eq!(unsafe { *data.add(3) }, app.label);
-                    assert_eq!(unsafe { *data.add(4).cast::<u64>() }, app.texture);
+                    assert_eq!(unsafe { *data.add(4).cast::<u64>() }, app.selected().texture);
                     assert!(is_custom_icon_id(unsafe { *data.add(4).cast::<u64>() }));
                     assert_eq!(unsafe { *data.add(6) }, 0x100);
                     assert_eq!(home_event(id, true), HomeEvent::Focus);
@@ -438,6 +469,60 @@ mod tests {
     }
 
     #[test]
+    fn menu_styles_keep_one_app_and_rebind_both_home_lists() {
+        use crate::phone_yt::{intro_style, player};
+        let all = catalog(|_| true);
+        let mut data = [1usize, 0xde4c1007, 0, 0x100];
+        let mut row = [1usize, data.as_mut_ptr() as usize];
+        unsafe { Tile::observe(&all, row.as_mut_ptr().cast()) };
+        let mut visited = std::collections::HashSet::new();
+        for (target, app) in intro_style::APPS.into_iter().enumerate() {
+            let name = ["preferences.bin", "settings.txt", "prefs.bin"][target];
+            let prefs = player::player_path(app).unwrap().with_file_name(name);
+            assert!(prefs.starts_with(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("build")));
+            std::fs::create_dir_all(prefs.parent().unwrap()).unwrap();
+            assert!(!prefs.exists());
+            let default = intro_style::refresh(app);
+            let initial: Vec<_> = all.iter().map(|entry| entry.row().unwrap()).collect();
+            let installed = entries().iter().any(|item| item.app == app);
+            for style in [5, 6, 1, 7, 3, 4, 2, 0] {
+                let profile = match app {
+                    PhoneApp::Digamma => vec![9, 0, 0, 0, 0, 0, style, 0, 0, 10],
+                    PhoneApp::Plexify => format!("Plexify-PC 1\n{style} 1 50 0 0\n").into_bytes(),
+                    PhoneApp::PlexVideo => vec![2, 45, style],
+                    PhoneApp::None => unreachable!(),
+                };
+                std::fs::write(&prefs, profile).unwrap();
+                assert_eq!(intro_style::refresh(app), style as usize);
+                let mut ids = Vec::new();
+                enumerate(&all, 10, |i, tile| {
+                    let index = (i - 10) as usize;
+                    let entry = &all[index];
+                    assert_eq!((tile.data.app_id, tile.data.label), (entry.id, entry.label));
+                    assert_eq!(tile.data.texture, entry.selected().texture);
+                    assert!(bind_extra(&all, i as u32, 10, |other| assert!(std::ptr::eq(tile, other))));
+                    if index != target { assert!(std::ptr::eq(tile, initial[index])); }
+                    ids.push(tile.data.texture);
+                    0
+                });
+                assert_eq!(ids.len(), 3);
+                assert!(visited.insert(ids[target]));
+                assert_eq!(icon(ids[target]).is_some(), installed);
+                if installed {
+                    let (entry, old) = icon(initial[target].data.texture).unwrap();
+                    assert_eq!(entry.selected().texture, ids[target]);
+                    assert_eq!(old.texture, initial[target].data.texture);
+                    assert!(std::ptr::eq(icon(ids[target]).unwrap().1, entry.selected()));
+                }
+            }
+            std::fs::remove_file(prefs).unwrap();
+            assert_eq!(intro_style::refresh(app), default);
+            assert!(std::ptr::eq(all[target].row().unwrap(), initial[target]));
+        }
+        assert_eq!(visited.len(), 24);
+    }
+
+    #[test]
     fn optional_entries_and_icons_are_independent() {
         let all = catalog(|_| true);
         let [games, music, video] = all.as_slice() else { panic!("unexpected app catalog") };
@@ -454,12 +539,12 @@ mod tests {
             for previous in &all[..index] {
                 assert_ne!(item.id, previous.id);
                 assert_ne!(item.label, previous.label);
-                assert_ne!(item.texture, previous.texture);
-                assert!(item.pixels.as_slice() != previous.pixels.as_slice());
+                assert_ne!(item.selected().texture, previous.selected().texture);
+                assert!(item.selected().pixels.as_slice() != previous.selected().pixels.as_slice());
             }
             let app = item.app;
             let installed = entries().iter().find(|entry| entry.app == app);
-            assert_eq!(icon(item.texture).map(|entry| entry.app), installed.map(|entry| entry.app));
+            assert_eq!(icon(item.selected().texture).map(|(entry, _)| entry.app), installed.map(|entry| entry.app));
             let one = catalog(|p| p==app);
             assert_eq!(one.len(),1);
             assert_eq!(one[0].app,app);

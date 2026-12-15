@@ -14,6 +14,11 @@ $video = 'mods\PlexVideo\Player.dll'
 $template = 'mods\PlexVideo\plex.txt.example'
 $music = 'mods\Plexify\Player.dll'
 
+# Keep the process check independent of any running game, only for this fixture.
+function Get-Process {
+    if ($VodkaDir -ne $target) { throw 'Expected the disposable VODKA target.' }
+}
+
 function Write-PlexVideoFixture([string]$Root, [string]$Name, [string]$Value) {
     $path = Join-Path $Root $Name
     [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($path))
@@ -71,6 +76,21 @@ try {
     if (Test-Path -LiteralPath (Join-Path $target $music)) { throw 'Installed an absent music player.' }
     Write-PlexVideoFixture $target $music 'music 1'
     Write-PlexVideoFixture $zip $renderer 'renderer 2'
+    Assert-PlexVideoFailure 'Unrecognized shared renderer'
+    Assert-PlexVideoFile $target $renderer 'renderer 1'
+    if (Get-PlexVideoBackups) { throw 'Unknown renderer should stop before backup.' }
+    # Stand in for the supported releases only inside the disposable ZIP.
+    $source = [IO.File]::ReadAllText($installer)
+    $hashes = @(
+        'D462EB5F202576023D16554C87191F7ED6CC879C27BB29A8D6ED87E0C6DEC206'
+        '4B90796CB3AFC701213F0E970C5452F4DDF9D0317978EF938489AC0746065D34'
+        '949A826DE8617FB2A6CD49C5239FBC9BD882511A442BD8C06C1FE30550F293C3'
+    )
+    for ($i=1; $i -le 3; ++$i) {
+        Write-PlexVideoFixture $zip 'fixture' "renderer $i"
+        $source = $source.Replace($hashes[$i-1], (Get-FileHash -LiteralPath "$zip\fixture").Hash)
+    }
+    [IO.File]::WriteAllText($installer, $source)
     & $installer -VodkaDir $target -WarningVariable warnings -WarningAction SilentlyContinue | Out-Null
     if (($warnings -join ' ') -notmatch 'Unrecognized music player') { throw 'Missing version warning.' }
     Assert-PlexVideoFile $target $music 'music 1'
@@ -137,6 +157,13 @@ try {
     }
     $result = & $installer -VodkaDir $target -WarningAction Stop
     if ($result -ne 'Plex is already up to date.') { throw 'Unexpected reinstall result.' }
+    # Keep the working music DLL from Plex 0.1.1 without a version warning.
+    $music011 = '8440EE3F11437C64C24164A85612058D82F991F5EFD73715E45E7E3DF41900AE'
+    Write-PlexVideoFixture $target $music 'music from Plex 0.1.1'
+    $hash011 = (Get-FileHash -LiteralPath (Join-Path $target $music)).Hash
+    [IO.File]::WriteAllText($installer, [IO.File]::ReadAllText($installer).Replace($music011, $hash011))
+    & $installer -VodkaDir $target -WarningAction Stop | Out-Null
+    Assert-PlexVideoFile $target $music 'music from Plex 0.1.1'
     foreach ($name in $untouched) { Assert-PlexVideoFile $target $name "keep $name" }
     Write-Output 'Plex installer passed preview, fresh install, version checks, rollback, audio-focus preservation and no-op reinstall.'
 } finally {

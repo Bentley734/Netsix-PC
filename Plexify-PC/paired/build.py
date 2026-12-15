@@ -16,21 +16,6 @@ VIDEO = HERE.parent.parent / "PlexVideo-PC/build/mods/PlexVideo"
 TRIPLE = "x86_64-pc-windows-msvc"
 
 
-def assets():
-    OUT.mkdir(exist_ok=True)
-    for name, source, size in (
-        ("digamma.rgba", PC / "assets/icon.rgba", 256 * 256 * 4),
-        ("plexify.rgba", MUSIC / "icon.rgba", 256 * 256 * 4),
-    ):
-        if not source.is_file() and name == "digamma.rgba":
-            source = HERE / "assets" / name
-        if not source.is_file() or source.stat().st_size != size:
-            raise SystemExit(f"Missing or invalid phone artwork {source}")
-        dest = OUT / name
-        if not dest.exists() or dest.read_bytes() != source.read_bytes():
-            shutil.copyfile(source, dest)
-
-
 def environment():
     env = os.environ.copy()
     tools = DIGAMMA / f"rustup/toolchains/stable-{TRIPLE}/bin"
@@ -54,7 +39,7 @@ def environment():
 
 
 def build(test=False):
-    assets()
+    OUT.mkdir(exist_ok=True)
     env = environment()
     cargo = shutil.which("cargo", path=env["PATH"])
     if not cargo:

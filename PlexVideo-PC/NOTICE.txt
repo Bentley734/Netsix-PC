@@ -13,7 +13,7 @@ and FruityFish.
 See source/Plexify-PC/NOTICE.txt for the full phone and music credits,
 including the MIT notice for the earlier Windows audio work.
 
-The phone tile and header use the supplied neon palm artwork.
+The phone tile, header and splash screens use themed variants of the supplied neon palm artwork.
 Video decoding uses a separately installed VideoLAN LibVLC 3 runtime.
 No VLC binaries, game files, server settings or personal media are included.
 This independent mod is unaffiliated with Plex, VideoLAN or Rockstar Games.

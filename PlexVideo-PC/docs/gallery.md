@@ -1,8 +1,8 @@
 # Plex for iFruit · Theme gallery
 
-[Installation](../README.md#installation) · [Controls](../README.md#controls) · [Windows download](https://github.com/Bentley734/Plex-PC/releases/download/v0.1.1/Plex-PC-v0.1.1-win64.zip)
+[Installation](../README.md#installation) · [Controls](../README.md#controls) · [Icons](pc-plex-icons.png) · [Splash screens](pc-plex-splashes.png) · [Download v0.1.2 for Windows x64](https://github.com/Bentley734/Plex-PC/releases/download/v0.1.2/Plex-PC-v0.1.2-win64.zip)
 
-Each row shows **Libraries**, **Movies** and **Now Playing** from left to right. The Windows app rendered these screens with fictional titles and sample artwork. Switch themes while browsing with **LB / RB** or **Q / E**. Plex remembers your choice.
+Each row shows **Libraries**, **Movies** and **Now Playing** from left to right. The Windows app rendered these screens with fictional titles and sample artwork. Switch themes while browsing with **LB / RB** or **Q / E**. Plex remembers your choice. Open [Settings](settings.png) with **R3** or **I** to preview all eight app icons.
 
 | Original | Dark |
 | --- | --- |

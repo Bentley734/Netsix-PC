@@ -5,12 +5,12 @@
 #include <stdio.h>
 #include <string.h>
 
-enum { BRAND, HEAD, TITLE, MED, BODY, SMALL, TAG, CLOCK, NF };
+enum { BRAND, HEAD, TITLE, MED, BODY, SMALL, TAG, CLOCK, GLYPH, NF };
 static HDC dc;
 static HBITMAP bitmap,original;
 static HFONT fonts[NF];
 static uint32_t *pixels,*back;
-static const uint8_t *icon;
+static const uint8_t *icons[MENU_STYLES], *icon;
 #include "themes.h"
 
 static int cached_style=-1, cached_bottom;
@@ -49,15 +49,15 @@ static void playmark(int x,int y,int size,COLORREF c)
     Polygon(dc,p,3);
 }
 
-static void brand(int x,int y,int size)
+static void brand_icon(const uint8_t *source,int x,int y,int size)
 {
-    if (!icon) return;
+    if (!source) return;
     GdiFlush();
     for (int j=0;j<size*2;++j) for (int i=0;i<size*2;++i) {
         int red=0,green=0,blue=0,alpha=0,n=0;
         for (int yy=j*128/size; yy<(j+1)*128/size; ++yy)
             for (int xx=i*128/size; xx<(i+1)*128/size; ++xx) {
-                const uint8_t *rgba=icon+4*(xx+256*yy);
+                const uint8_t *rgba=source+4*(xx+256*yy);
                 red+=rgba[0]; green+=rgba[1]; blue+=rgba[2]; alpha+=rgba[3]; ++n;
             }
         uint32_t *p=pixels+(y*2+j)*WIDTH+x*2+i;
@@ -65,17 +65,25 @@ static void brand(int x,int y,int size)
     }
 }
 
+static void brand(int x,int y,int size)
+{
+    brand_icon(icon,x,y,size);
+}
+
 static int init(void)
 {
-    static const int sizes[NF]={22,33,21,18,16,14,13,16};
+    static const int sizes[NF]={22,33,21,18,16,14,13,16,22};
     HMODULE m;
     if (!GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
         (LPCSTR)&dc,&m)) return 0;
-    HRSRC r=FindResourceA(m,MAKEINTRESOURCEA(101),RT_RCDATA);
-    if (!r || SizeofResource(m,r)!=256*256*4) return 0;
-    icon=LockResource(LoadResource(m,r));
+    for (int i=0;i<MENU_STYLES;++i) {
+        HRSRC r=FindResourceA(m,MAKEINTRESOURCEA(101+i),RT_RCDATA);
+        if (!r || SizeofResource(m,r)!=256*256*4) return 0;
+        icons[i]=LockResource(LoadResource(m,r));
+        if (!icons[i]) return 0;
+    }
     dc=CreateCompatibleDC(NULL);
-    if (!dc || !icon) goto fail;
+    if (!dc) goto fail;
     BITMAPINFO info={.bmiHeader={sizeof(BITMAPINFOHEADER),WIDTH,-HEIGHT,1,32,BI_RGB,0,0,0,0,0}};
     bitmap=CreateDIBSection(dc,&info,DIB_RGB_COLORS,(void **)&pixels,NULL,0);
     if (!bitmap || !pixels) goto fail;
@@ -84,9 +92,9 @@ static int init(void)
     SelectObject(dc,GetStockObject(DC_BRUSH));
     SetBkMode(dc,TRANSPARENT);
     for (int i=0;i<NF;++i) {
-        int weight=i<=TITLE ? FW_BOLD : i==BODY || i==SMALL ? FW_NORMAL : FW_SEMIBOLD;
+        int weight=i<=TITLE ? FW_BOLD : i==BODY || i==SMALL || i==GLYPH ? FW_NORMAL : FW_SEMIBOLD;
         fonts[i]=CreateFontW(-2*sizes[i],0,0,0,weight,0,0,0,DEFAULT_CHARSET,0,0,
-            ANTIALIASED_QUALITY,DEFAULT_PITCH,L"Segoe UI");
+            ANTIALIASED_QUALITY,DEFAULT_PITCH,i==GLYPH ? L"Segoe MDL2 Assets" : L"Segoe UI");
         if (!fonts[i]) goto fail;
     }
     back=malloc(WIDTH*HEIGHT*4);
@@ -144,30 +152,126 @@ static void key(int x,int y,int width,const char *button,const char *action)
     label(CLOCK,look->text,x+size+7,y-1,width-size-7,26,action,0);
 }
 
-static void picker(int pad)
+static int fixed_icon(const struct ui *u)
 {
-    int y=592;
-    cap(29,y+4,38,pad ? "LB" : "Q");
-    cap(365,y+4,38,pad ? "RB" : "E");
-    char name[72];
-    snprintf(name,sizeof name,"Theme   ·   %s",style_names[style]);
-    label(CLOCK,look->text,68,y-4,296,25,name,DT_CENTER);
-    int x=216-(MENU_STYLES*14+14-8)/2;
-    for (int i=0;i<MENU_STYLES;++i) {
-        int chosen=i==(int)style;
-        int w=chosen ? 20 : 6;
-        round_box(x,y+28,w,6,3,chosen ? look->accent : look->faint);
-        x+=w+8;
+    return u->icon_choice>0 && u->icon_choice<=MENU_STYLES;
+}
+
+static const char *icon_name(const struct ui *u)
+{
+    return fixed_icon(u) ? style_names[u->icon_choice-1] : "Match theme";
+}
+
+static void icon_picker(const struct ui *u)
+{
+    int choice=fixed_icon(u) ? u->icon_choice : 0;
+    char count[16];
+    snprintf(count,sizeof count,"%d / %d",choice+1,MENU_STYLES+1);
+    label(MED,look->text,36,424,289,32,icon_name(u),0);
+    label(CLOCK,look->accent,325,424,71,32,count,DT_RIGHT);
+    for (int i=0;i<=MENU_STYLES;++i) {
+        int x=36+40*i;
+        if (choice==i) round_box(x,494,40,40,20,look->accent);
+        // A constant base keeps the selection ring out of translucent pixels.
+        round_box(x+2,496,36,36,18,look->panel);
+        if (i) brand_icon(icons[i-1],x+2,496,36);
+        else label(GLYPH,look->accent,x,494,40,40,"\uE71B",DT_CENTER);
     }
-    box(30,644,372,1,0,look->line);
+    label(SMALL,look->secondary,26,568,380,32,choice ?
+        "Keep this icon when the menu style changes." : "The icon follows your menu style.",DT_CENTER);
+}
+
+static void style_picker(void)
+{
+    char count[16];
+    snprintf(count,sizeof count,"%u / %d",(unsigned)style+1,MENU_STYLES);
+    label(MED,look->text,36,424,289,32,style_names[style],0);
+    label(CLOCK,look->accent,325,424,71,32,count,DT_RIGHT);
+    for (int i=0;i<MENU_STYLES;++i) {
+        const struct palette *p=palettes+i;
+        int x=33+46*i;
+        COLORREF top=p->background, bottom=top;
+        if (is_coast(i)) { top=INK(shores[i].sky[0]); bottom=INK(shores[i].sky[3]); }
+        if (is_glass(i)) top=i==LIQUID_GLASS ? INK(0x219bcb) : INK(0x5353b9);
+        round_box(x-2,477,42,72,11,i==(int)style ? look->accent : look->line);
+        surface(x+1,480,36,66,8,8,top,bottom);
+        round_box(x+6,488,18,3,1,is_coast(i) ? INK(0xffffff) : p->text);
+        round_box(x+5,497,28,12,4,p->focus);
+        round_box(x+5,512,28,12,4,p->panel);
+        round_box(x+11,530,16,9,4,p->accent);
+    }
+    label(SMALL,look->secondary,26,568,380,32,"The splash screen follows your menu style.",DT_CENTER);
+}
+
+static void settings_page(const struct ui *u)
+{
+    static const char *names[SET_COUNT]={"Menu style","App icon","Video quality","Volume"};
+    static const char *symbols[SET_COUNT]={"\uE790","\uE8B9","\uE714","\uE995"};
+    static const char *quality[]={"360p","720p","Direct"};
+    static const char *detail[]={"Lower bandwidth at up to 1.5 Mbps.",
+        "Stream at up to 4 Mbps.","Play the original file when supported."};
+    char volume[12];
+    snprintf(volume,sizeof volume,"%d%%",u->volume);
+    int mode=(unsigned)u->high<3 ? u->high : 1;
+    const char *values[SET_COUNT]={style_names[style],icon_name(u),quality[mode],volume};
+    label(HEAD,is_coast(style) ? INK(0xffffff) : look->text,23,55,386,49,"Settings",0);
+    label(BODY,is_coast(style) ? INK(0xfff1f1) : look->secondary,24,103,382,26,"Saved automatically",0);
+    for (int i=0;i<SET_COUNT;++i) {
+        int y=140+64*i, active=i==u->setting;
+        COLORREF ink=active ? look->on_focus : look->accent;
+        panel(18,y,396,56,18,active);
+        label(GLYPH,ink,27,y,48,56,symbols[i],DT_CENTER);
+        label(MED,active ? look->on_focus : look->text,79,y,145,56,names[i],0);
+        label(CLOCK,ink,219,y,173,56,values[i],DT_RIGHT);
+    }
+    panel(18,405,396,218,23,0);
+    if (u->setting==SET_ICON) icon_picker(u);
+    else if (u->setting==SET_STYLE) style_picker();
+    else if (u->setting==SET_VOLUME) {
+        label(MED,look->text,36,424,277,32,"Plex volume",0);
+        label(CLOCK,look->accent,325,424,71,32,volume,DT_RIGHT);
+        int fill=u->volume*300/100;
+        round_box(66,510,300,8,4,look->line);
+        if (fill) round_box(66,510,fill,8,4,look->accent);
+        round_box(56+fill,504,20,20,10,look->accent);
+        label(SMALL,look->secondary,26,568,380,32,"Changes video volume only.",DT_CENTER);
+    } else {
+        label(MED,look->text,36,424,329,32,"Video quality",0);
+        for (int i=0;i<3;++i) {
+            int x=36+122*i;
+            round_box(x,489,116,50,16,i==mode ? look->focus : look->key);
+            label(MED,i==mode ? look->on_focus : look->text,x,489,116,50,quality[i],DT_CENTER);
+        }
+        label(SMALL,look->secondary,26,568,380,32,detail[mode],DT_CENTER);
+    }
+    panel(15,644,402,109,23,0);
+    key(30,661,162,u->pad ? "A" : "Enter","Change");
+    key(224,661,160,u->pad ? "B" : "Bksp","Back");
+    label(CLOCK,look->secondary,30,707,178,27,"↑↓  Select",0);
+    label(CLOCK,look->secondary,224,707,173,27,"←→  Adjust",0);
+}
+
+static void settings_button(struct ui *u)
+{
+    int active=u->settings_focus;
+    COLORREF ink=active ? look->on_focus : look->accent;
+    panel(18,555,396,66,18,active);
+    label(GLYPH,ink,36,555,50,66,"\uE713",DT_CENTER);
+    label(MED,active ? ink : look->text,103,555,192,66,"Settings",0);
+    cap(320,575,43,u->pad ? "R3" : "I");
+    stroke(383,582,389,588,4,ink);
+    stroke(389,588,383,594,4,ink);
 }
 
 static void hints(struct ui *u)
 {
     int p=u->player;
     if (!p) {
-        panel(15,575,402,178,23,0);
-        picker(u->pad);
+        if (u->depth) {
+            panel(15,574,402,179,23,0);
+            key(29,593,217,u->pad ? "R3" : "I","Settings");
+            box(30,636,372,1,0,look->line);
+        } else panel(15,640,402,113,23,0);
     }
     const char *primary="Open";
     if (p) primary=u->status.state==VIDEO_FAILED || u->autoplay<0 ? "Retry" :
@@ -175,14 +279,15 @@ static void hints(struct ui *u)
     else if (location(u)->kind==MOVIES || location(u)->kind==EPISODES ||
              location(u)->kind==WATCH) primary="Play";
     int middle=u->pad ? 158 : 167, right=u->pad ? 289 : 296;
-    if (p || (!u->loading && !u->error && (u->page.count || !u->depth)))
-        key(29,660,middle-29,u->pad ? "A" : "Enter",primary);
-    key(middle,660,right-middle,u->pad ? "B" : "Bksp",p || u->depth ? "Back" : "Exit");
-    key(right,660,411-right,"X",p ? "Restart" : "Quality");
-    if (!p || u->next_ready==1) key(29,706,117,"Y",p ? "Next" : "Refresh");
+    int top=660, bottom=706;
+    if (p || u->settings_focus || (!u->loading && !u->error && (u->page.count || !u->depth)))
+        key(29,top,middle-29,u->pad ? "A" : "Enter",primary);
+    key(middle,top,right-middle,u->pad ? "B" : "Bksp",p || u->depth ? "Back" : "Exit");
+    key(right,top,411-right,"X",p ? "Restart" : "Quality");
+    if (!p || u->next_ready==1) key(29,bottom,117,"Y",p ? "Next" : "Refresh");
     int left=p && u->next_ready!=1 ? 29 : middle;
-    label(CLOCK,look->secondary,left,705,407-left,27,p ? "↑↓  Volume" : "↑↓  Browse",0);
-    label(CLOCK,look->secondary,260,705,143,27,p ? "←→  Seek 10s" : "←→  Page",DT_RIGHT);
+    label(CLOCK,look->secondary,left,bottom-1,407-left,27,p ? "↑↓  Volume" : "↑↓  Browse",0);
+    label(CLOCK,look->secondary,260,bottom-1,143,27,p ? "←→  Seek 10s" : "←→  Page",DT_RIGHT);
 }
 
 static void image_at(const uint8_t *src,int w,int h,int x,int y,int width,int height,int round)
@@ -240,7 +345,7 @@ static void glyph(int x,int y,int kind,int watch,int active)
 static void row(struct ui *u,int y,int h,int index)
 {
     struct location *at=location(u);
-    int watch=index<0, active=index+(at->kind==LIBRARIES)==at->row;
+    int watch=index<0, active=!u->settings_focus && index+(at->kind==LIBRARIES)==at->row;
     int center=y+h/2;
     COLORREF fg=active ? look->on_focus : look->text;
     COLORREF sub=active ? look->on_focus : look->secondary;
@@ -251,7 +356,7 @@ static void row(struct ui *u,int y,int h,int index)
         int first=index<=0, last=watch || index+1==u->page.count;
         COLORREF fill=active ? look->focus : look->panel;
         surface(18,y,396,h,first ? 17 : 0,last ? 17 : 0,fill,fill);
-        if (!first && !active && at->row!=index-1+(at->kind==LIBRARIES))
+        if (!first && !active && (u->settings_focus || at->row!=index-1+(at->kind==LIBRARIES)))
             box(99,y,313,1,0,look->line);
     }
     int thumb=at->kind==LIBRARIES ? 56 : 76;
@@ -305,7 +410,7 @@ static void library(struct ui *u)
     else snprintf(info,sizeof info,"%s",type);
     label(BODY,subtitle,24,103,home ? 228 : 382,26,info,0);
     if (u->loading || u->error || !u->page.count) {
-        if (home && !(u->loading || u->error)) row(u,146,76,-1);
+        if (home && !(u->loading || u->error)) row(u,138,72,-1);
         panel(18,247,396,243,23,0);
         brand(178,272,76);
         const char *headline=u->error ? u->error==PV_CONFIG ? "Connect to Plex" : "Can’t load this page" :
@@ -317,10 +422,10 @@ static void library(struct ui *u)
         if (u->error) label(BODY,look->accent,29,436,374,27,"Press Y to try again",DT_CENTER);
     } else {
         int grouped=style==IPHONE || style==IPHONE_DARK;
-        if (home) row(u,146,76,-1);
+        if (home) row(u,138,72,-1);
         for (int i=0;i<u->page.count;++i) {
-            int h=home ? (grouped ? 82 : 76) : (grouped ? 104 : 97);
-            row(u,(home ? 232 : 146)+i*(h+(grouped ? 0 : 8)),h,i);
+            int h=home ? (grouped ? 80 : 74) : (grouped ? 101 : 95);
+            row(u,(home ? 220 : 138)+i*(h+(grouped ? 0 : 8)),h,i);
         }
     }
 }
@@ -416,15 +521,24 @@ const uint8_t *draw(struct ui *u)
     if (!dc && !init()) return NULL;
     GdiFlush();
     style=(unsigned)u->style<MENU_STYLES ? u->style : VICE_PINK_DARK;
+    const uint8_t *selected=icons[fixed_icon(u) ? u->icon_choice-1 : (int)style];
+    if (selected!=icon) {
+        icon=selected;
+        cached_style=-1;
+    }
     look=&palettes[style];
     if (u->player) {
         playback(u);
     } else {
         background();
         header(u);
-        library(u);
+        if (u->settings) settings_page(u);
+        else {
+            library(u);
+            if (!u->depth) settings_button(u);
+        }
     }
-    hints(u);
+    if (!u->settings || u->player) hints(u);
     GdiFlush();
     return (const uint8_t *)pixels;
 }

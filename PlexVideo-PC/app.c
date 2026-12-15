@@ -43,17 +43,20 @@ static void preferences(int write)
         fputc(u.high,f);
         fputc(u.volume,f);
         fputc(u.style,f);
+        fputc(u.icon_choice,f);
     } else {
-        // Existing installations store only quality and volume.
-        int q=fgetc(f), v=fgetc(f), style=fgetc(f);
+        // Older profiles have quality and volume, with an optional menu style.
+        int q=fgetc(f), v=fgetc(f), style=fgetc(f), icon=fgetc(f);
         if (q>=0 && q<=2 && v>=0 && v<=100) { u.high=q; u.volume=v; }
         u.style=style>=0 && style<MENU_STYLES ? (enum menu_style)style : VICE_PINK_DARK;
+        u.icon_choice=icon>0 && icon<=MENU_STYLES ? (uint8_t)icon : 0;
     }
     fclose(f);
 }
 
 static void refresh(void)
 {
+    u.settings_focus=0;
     const char *files[]={"plex.txt","..\\Plexify\\plex.txt","..\\Spotify\\plex.txt"};
     struct pv_config next={0};
     for (size_t i=0;i<sizeof files/sizeof *files;++i) {
@@ -223,7 +226,28 @@ static void open_row(void)
 }
 
 enum key { UP=1, DOWN=2, LEFT=4, RIGHT=8, OK=16, BACK=32, EXTRA=64, RELOAD=128, EXIT_APP=256,
-           PREV_STYLE=512, NEXT_STYLE=1024 };
+           PREV_STYLE=512, NEXT_STYLE=1024, OPEN_SETTINGS=2048 };
+
+static void adjust(enum setting setting,int step)
+{
+    switch (setting) {
+    case SET_STYLE:
+        u.style=(enum menu_style)((u.style+MENU_STYLES+step)%MENU_STYLES);
+        break;
+    case SET_ICON:
+        u.icon_choice=(u.icon_choice+MENU_STYLES+1+step)%(MENU_STYLES+1);
+        break;
+    case SET_QUALITY:
+        u.high=(u.high+3+step)%3;
+        break;
+    case SET_VOLUME:
+        u.volume=max(0,min(100,u.volume+5*step));
+        if (u.player) video_set_volume(u.volume);
+        break;
+    default: return;
+    }
+    preferences(1);
+}
 
 static int navigate(unsigned key)
 {
@@ -231,7 +255,8 @@ static int navigate(unsigned key)
     struct location *at=location(&u);
     if (key==EXIT_APP) return -1;
     if (key==BACK) {
-        if (u.player) close_video(1);
+        if (u.settings) u.settings=0;
+        else if (u.player) close_video(1);
         else if (u.depth) { --u.depth; catalog_load(&u,&cfg,&store); }
         else return -1;
         return 0;
@@ -249,9 +274,7 @@ static int navigate(unsigned key)
             }
             break;
         case UP: case DOWN:
-            u.volume=max(0,min(100,u.volume+(key==UP ? 5 : -5)));
-            video_set_volume(u.volume);
-            preferences(1);
+            adjust(SET_VOLUME,key==UP ? 1 : -1);
             break;
         case LEFT: case RIGHT: {
             int t=u.seek>=0 ? u.seek : u.status.position_seconds;
@@ -268,28 +291,49 @@ static int navigate(unsigned key)
         }
         return 0;
     }
-    if (key==RELOAD) { refresh(); return 0; }
-    if (key==EXTRA) { u.high=(u.high+1)%3; preferences(1); return 0; }
-    if (key==PREV_STYLE || key==NEXT_STYLE) {
-        int step=key==NEXT_STYLE ? 1 : MENU_STYLES-1;
-        u.style=(enum menu_style)((u.style+step)%MENU_STYLES);
-        preferences(1);
+    // Settings sits outside the catalog stack. Pending loads may finish in
+    // the background, and Back never reloads or pops the underlying page.
+    if (u.settings) {
+        if (key==UP || key==DOWN)
+            u.setting=(u.setting+SET_COUNT+(key==UP ? -1 : 1))%SET_COUNT;
+        else if (key==LEFT || key==RIGHT || key==OK)
+            adjust(u.setting,key==LEFT ? -1 : 1);
         return 0;
     }
-    if (u.loading || u.error) return 0;
-    if (key==OK) { open_row(); return 0; }
+    if (key==OPEN_SETTINGS || (key==OK && u.settings_focus)) {
+        u.settings=1;
+        u.setting=SET_ICON;
+        return 0;
+    }
+    if (key==RELOAD) { refresh(); return 0; }
+    if (key==EXTRA) { adjust(SET_QUALITY,1); return 0; }
+    if (key==PREV_STYLE || key==NEXT_STYLE) {
+        adjust(SET_STYLE,key==NEXT_STYLE ? 1 : -1);
+        return 0;
+    }
     int root_page=at->kind==LIBRARIES, count=u.page.count+root_page;
+    if (u.settings_focus) {
+        if (key==UP) u.settings_focus=0;
+        if (key!=LEFT && key!=RIGHT) return 0;
+    }
+    if (u.loading || u.error) {
+        if (root_page && key==DOWN) u.settings_focus=1;
+        return 0;
+    }
+    if (key==OK) { open_row(); return 0; }
     if (key==UP && at->row>0) --at->row;
     else if (key==DOWN && at->row+1<count) ++at->row;
     else if ((key==RIGHT || key==DOWN) && at->offset+u.page.count<u.page.total && u.page.count) {
+        u.settings_focus=0;
         at->offset+=PV_PAGE_SIZE;
         at->row=root_page;
         catalog_load(&u,&cfg,&store);
     } else if ((key==LEFT || key==UP) && at->offset>=PV_PAGE_SIZE) {
+        u.settings_focus=0;
         at->offset-=PV_PAGE_SIZE;
         at->row=key==UP ? PV_PAGE_SIZE-1+root_page : root_page;
         catalog_load(&u,&cfg,&store);
-    }
+    } else if (root_page && key==DOWN) u.settings_focus=1;
     return 0;
 }
 
@@ -303,6 +347,7 @@ static int controls(void)
     if (!u.player) {
         if (GetAsyncKeyState('Q')<0) keys|=PREV_STYLE;
         if (GetAsyncKeyState('E')<0) keys|=NEXT_STYLE;
+        if (GetAsyncKeyState('I')<0) keys|=OPEN_SETTINGS;
     }
     for (DWORD i=0;i<XUSER_MAX_COUNT;++i) {
         XINPUT_STATE state;
@@ -312,6 +357,7 @@ static int controls(void)
         if (!u.player) {
             if (buttons&XINPUT_GAMEPAD_LEFT_SHOULDER) pad|=PREV_STYLE;
             if (buttons&XINPUT_GAMEPAD_RIGHT_SHOULDER) pad|=NEXT_STYLE;
+            if (buttons&XINPUT_GAMEPAD_RIGHT_THUMB) pad|=OPEN_SETTINGS;
         }
     }
     if (now>=check_pad) { quiet_pad(PAD_STICKS,0); check_pad=now+250; }
@@ -333,13 +379,18 @@ static int controls(void)
 static void hide(void)
 {
     if (!visible) return;
+    u.settings=u.settings_focus=0;
     if (u.player) close_video(0);
     catalog_cancel();
     quiet_pad(PAD_NORMAL,0);
     visible=0;
 }
 
-__declspec(dllexport) int plexvideo_update(int show,const uint8_t **frame)
+// Both codes deliver a new frame and keep the controller locked to Plex.
+// The shared renderer reloads the saved icon on the style-change frame.
+enum { FRAME_PAD_LOCKED=2, FRAME_MENU_STYLE_CHANGED_LOCKED=4 };
+
+__declspec(dllexport) int plexvideo_update_v2(int show,const uint8_t **frame)
 {
     if (!show || !frame) { hide(); return 0; }
     *frame=NULL;
@@ -364,13 +415,23 @@ __declspec(dllexport) int plexvideo_update(int show,const uint8_t **frame)
             if (entry) it->resume_seconds=entry->seconds;
         }
     }
+    const enum menu_style previous_style=u.style;
+    const uint8_t previous_icon=u.icon_choice;
     if (controls()<0) { hide(); return -1; }
     if (u.player) poll_player();
     if (!dirty) return 0;
     dirty=0;
     *frame=draw(&u);
     if (!*frame) { hide(); return -1; }
-    return 2;
+    return (u.style!=previous_style || u.icon_choice!=previous_icon)
+        ? FRAME_MENU_STYLE_CHANGED_LOCKED : FRAME_PAD_LOCKED;
+}
+
+// Older phone renderers only recognize 2 as an input lock.
+__declspec(dllexport) int plexvideo_update(int show,const uint8_t **frame)
+{
+    int result=plexvideo_update_v2(show,frame);
+    return result==FRAME_MENU_STYLE_CHANGED_LOCKED ? FRAME_PAD_LOCKED : result;
 }
 
 __declspec(dllexport) void plexvideo_shutdown(void)

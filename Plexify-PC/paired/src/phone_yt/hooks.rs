@@ -1487,7 +1487,10 @@ extern "system" fn hook_ui_image_apply_tex(
     let Some(fns) = FNS.get() else {
         return;
     };
-    if is_custom_icon_id(tiled_id) && !ui_image.is_null() {
+    if let Some((entry, _)) = tile::icon(tiled_id) && !ui_image.is_null() {
+        // The UI can reapply a row copied before the user changed themes.
+        // Resolve the current ID before Scaleform looks up its image cache.
+        let tiled_id = entry.selected().texture;
         let base = ui_image.cast::<u8>();
         let size = unsafe { *(base.add(0x118).cast::<[f32; 2]>()) };
         let mut parent_origin = [0.0f32; 2];
@@ -1560,10 +1563,10 @@ extern "system" fn hook_ui_image_apply_tex(
 }
 
 /// Lazily creates a 256x256 `DXGI_FORMAT_R8G8B8A8_UNORM` `grcTexture` holding
-/// one installed phone app icon. The two textures have independent storage.
+/// one immutable icon variant. The same ID always serves the same pixels.
 fn get_or_create_custom_icon_texture(fns: &TitleFns, tiled_id: u64) -> *mut c_void {
-    let Some(entry) = tile::icon(tiled_id) else { return std::ptr::null_mut(); };
-    let slot = &entry.texture_ptr;
+    let Some((entry, icon)) = tile::icon(tiled_id) else { return std::ptr::null_mut(); };
+    let slot = &icon.texture_ptr;
     let existing = slot.load(Ordering::Acquire);
     if existing != 0 {
         return existing as *mut c_void;
@@ -1574,7 +1577,7 @@ fn get_or_create_custom_icon_texture(fns: &TitleFns, tiled_id: u64) -> *mut c_vo
         return existing as *mut c_void;
     }
 
-    let tex = create_rgba_texture(fns, entry.pixels, 256, entry.name.to_str().unwrap_or("Phone"));
+    let tex = create_rgba_texture(fns, icon.pixels, 256, entry.name.to_str().unwrap_or("Phone"));
     if !tex.is_null() {
         slot.store(tex as usize, Ordering::Release);
     }
