@@ -1,4 +1,4 @@
-/* Plex Video PC. WinHTTP transport adapted from Plexify PC.
+/* Netsix PC. WinHTTP transport adapted from Plexify PC.
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "net.h"
 #include <windows.h>
@@ -59,7 +59,7 @@ static int request(const wchar_t *method, const char *url, const char *headers,
     if (!s) return problem(NET_ESETUP, "Cannot allocate HTTP request");
     int result = NET_ESETUP;
     int timeout = out ? 4000 : 2000;
-    s->session = WinHttpOpen(L"PlexVideo/PC", WINHTTP_ACCESS_TYPE_NO_PROXY, NULL, NULL, 0);
+    s->session = WinHttpOpen(L"Netsix/PC", WINHTTP_ACCESS_TYPE_NO_PROXY, NULL, NULL, 0);
     if (!s->session || !WinHttpSetTimeouts(s->session, timeout, timeout, timeout, out ? 7000 : 2500))
         goto done;
     s->connection = WinHttpConnect(s->session, host, parts.nPort, 0);

@@ -1,7 +1,8 @@
-"""Build the native phone player and shared VODKA renderer. No live server access."""
+"""Build Netsix and the shared VODKA phone renderer. No live server access."""
 import argparse
 from pathlib import Path
 import hashlib
+import os
 import shutil
 import subprocess
 import sys
@@ -33,7 +34,12 @@ def run(*args, cwd=ROOT):
 
 
 def ps(script):
-    run("powershell.exe", "-NoProfile", "-File", ROOT / script)
+    # Windows PowerShell needs its own modules (including Get-FileHash) when
+    # the parent build runs in PowerShell 7.
+    env = os.environ.copy()
+    env.pop("PSMODULEPATH", None)
+    subprocess.run(["powershell.exe", "-NoProfile", "-File", ROOT / script],
+                   cwd=ROOT, env=env, check=True)
 
 
 def test(cc, ffmpeg):
@@ -54,7 +60,7 @@ def test(cc, ffmpeg):
 
 def package():
     # Ship only built modules, example settings and whitelisted source files.
-    name = OUT / "Plex-PC-v0.1.2-win64.zip"
+    name = OUT / "Netsix-PC-v0.1.3-win64.zip"
     sources = set()
     for folder, patterns in [
         (ROOT, ["*.c", "*.h", "*.ps1", "build_pc.py", ".gitignore", "icon.png", "tests/*.c",

@@ -177,7 +177,7 @@ int main(void)
         if (!draw(&screen)) return 1;
     }
     if (!snapshot("build/error.bgra")) return 1;
-    puts("All eight Plex themes verified in Libraries, Settings, title lists and playback. Video pixels unchanged.");
+    puts("All eight Netsix themes verified in Libraries, Settings, title lists and playback. Video pixels unchanged.");
     view_destroy();
     return 0;
 }

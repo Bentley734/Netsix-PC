@@ -1,4 +1,4 @@
-Plex for iFruit on Windows x64
+Netsix for iFruit on Windows x64
 GNU GPL version 3. See LICENSE and the notices in the source files.
 
 The Plex client, TV browser, next episode resolution and resume logic

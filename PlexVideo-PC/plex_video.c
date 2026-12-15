@@ -95,11 +95,12 @@ int pv_config_read(const char *path, struct pv_config *config) {
     for (const unsigned char *p = (const unsigned char *)token; *p; ++p)
         if (*p < 33 || *p > 126) return PV_CONFIG;
 
+    // Keep the existing Plex client ID so server device records survive the rename.
     int h = snprintf(parsed.headers, sizeof parsed.headers,
                      "X-Plex-Token: %s\r\n"
                      "X-Plex-Client-Identifier: vodka-plex-video-pc\r\n"
-                     "X-Plex-Product: Plex for iFruit\r\n"
-                     "X-Plex-Version: 0.1.1\r\n"
+                     "X-Plex-Product: Netsix for iFruit\r\n"
+                     "X-Plex-Version: 0.1.3\r\n"
                      "X-Plex-Platform: Windows\r\nX-Plex-Device: PC\r\n",
                      token);
     if (h < 0 || (size_t)h >= sizeof parsed.headers) return PV_CONFIG;

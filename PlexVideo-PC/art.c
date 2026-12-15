@@ -1,4 +1,4 @@
-/* Plex Video • poster thumbnails from Plexify PC. SPDX-License-Identifier: GPL-3.0-or-later */
+/* Netsix • poster thumbnails from Plexify PC. SPDX-License-Identifier: GPL-3.0-or-later */
 #define COBJMACROS
 #include <windows.h>
 #include <wincodec.h>

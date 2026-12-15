@@ -7,7 +7,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-# Shared renderer builds from Digamma PC, Spotify and Plex releases.
+# Shared renderer builds from Digamma PC, Sixify and Netsix releases.
 # A different local build could be newer or customized. Leave it untouched.
 $previousRenderers = @(
     '7C23485475E8C70D4EBE727BA48FC259C10638DE776A3ADD90A61E0425BAB376' # Digamma 0.5.1
@@ -17,6 +17,7 @@ $previousRenderers = @(
     '8241BE8308426DCD4E9F5FD6971E23B3BF2AEF6A0FBA8549E0B8ABD04B8A2FF3' # Theme update
     '2FF1B9B919A858A04EAF9794D8B5C2BAD079367D19C9C2DE772996894F6046FE' # Plex Video
     '949A826DE8617FB2A6CD49C5239FBC9BD882511A442BD8C06C1FE30550F293C3' # Plex 0.1.1
+    '1DE10854B435C068F155E8331CC889FFA641CF524F29D2E153AF752A94F43EBB' # Digamma 0.5.4, Spotify 0.1.1, Plex 0.1.2
 )
 # Upgrade only the legacy music player. Keep the working audio-focus build
 # even when rebuilding the package produces a differently timestamped DLL.
@@ -24,6 +25,7 @@ $oldMusicHash = '2A100C7D4191AF81E3970C3E1E440D836CECD03601B0A5924D4BEC81D4E282D
 $focusMusicHashes = @(
     '957D96D657EB28A32F2FDA66F463B6CC64E7D595D5C17020554867F6782093B1' # Plex Video
     '8440EE3F11437C64C24164A85612058D82F991F5EFD73715E45E7E3DF41900AE' # Plex 0.1.1
+    'FB6619979EBDE9F6D866C3226302E68C422FBEDE171485FABF8D01C5B2C34E98' # Spotify 0.1.1 and Plex 0.1.2
 )
 $music = 'mods\Plexify\Player.dll'
 
@@ -56,7 +58,7 @@ if ($root -eq $PSScriptRoot -or $PSScriptRoot.StartsWith(
     throw 'Extract the ZIP outside VODKA and run Install.ps1 there.'
 }
 if (Get-Process -Name 'vodka','larp','game_scarlett_master','GTAVI','GTA6' -ErrorAction SilentlyContinue) {
-    throw 'Close VODKA and the game before installing Plex.'
+    throw 'Close VODKA and the game before installing Netsix.'
 }
 
 # Validate the complete plan before writing. Only the four named files are eligible.
@@ -104,13 +106,13 @@ foreach ($name in $package) {
 }
 
 if (!$changes.Count) {
-    Write-Output 'Plex is already up to date.'
+    Write-Output 'Netsix is already up to date.'
     return
 }
 $previous = @($changes | Where-Object Before)
 if ($previous.Count) { Write-Output "Back up $($previous.Name -join ', ') to $backup." }
 Write-Output "Install $($changes.Name -join ', ')."
-if (!$PSCmdlet.ShouldProcess($root, 'Install Plex and update the shared phone renderer')) { return }
+if (!$PSCmdlet.ShouldProcess($root, 'Install Netsix and update the shared phone renderer')) { return }
 
 $created = @()
 $staged = $false
@@ -181,4 +183,4 @@ try {
 }
 
 if ($previous.Count) { Write-Output "For manual rollback, follow $restorePath." }
-Write-Output "Plex is installed in $root\mods. Enable Digamma.dll in VODKA and select Plex on the phone."
+Write-Output "Netsix is installed in $root\mods. Enable Digamma.dll in VODKA and select Netsix on the phone."

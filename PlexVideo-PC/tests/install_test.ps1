@@ -50,7 +50,7 @@ try {
     Write-PlexVideoFixture $zip $music 'music 2'
     Write-PlexVideoFixture $zip 'mods\unrelated.dll' 'never install'
     $untouched = @('mods\PlexVideo\plex.txt','mods\PlexVideo\resume.txt','mods\PlexVideo\prefs.bin','mods\Plexify\plex.txt',
-                   'mods\Plexify\Spotify.exe','mods\Plexify\settings.txt','mods\Digamma\Player.dll',
+                   'mods\Plexify\Spotify.exe','mods\Plexify\Sixify.exe','mods\Plexify\settings.txt','mods\Digamma\Player.dll',
                    'mods\Digamma\preferences.bin','mods\Digamma\saves\cart.sav','mods\Digamma.asi')
     foreach ($name in $untouched) { Write-PlexVideoFixture $zip $name 'never install' }
     Copy-Item -LiteralPath (Join-Path $project 'Install.ps1') -Destination $installer
@@ -61,7 +61,7 @@ try {
     & $installer -VodkaDir $target -WhatIf | Out-Null
     if (Test-Path -LiteralPath "$target\mods") { throw 'Preview wrote files.' }
     $result = & $installer -VodkaDir $target
-    if (($result -join ' ') -notmatch 'select Plex on the phone') { throw 'Incorrect phone label.' }
+    if (($result -join ' ') -notmatch 'select Netsix on the phone') { throw 'Incorrect phone label.' }
     $files = @(Get-ChildItem -LiteralPath "$target\mods" -File -Recurse)
     if ($files.Count -ne 3 -or (Test-Path -LiteralPath "$target\mods\Plexify")) {
         throw 'Fresh install added unexpected files or a music app.'
@@ -85,8 +85,9 @@ try {
         'D462EB5F202576023D16554C87191F7ED6CC879C27BB29A8D6ED87E0C6DEC206'
         '4B90796CB3AFC701213F0E970C5452F4DDF9D0317978EF938489AC0746065D34'
         '949A826DE8617FB2A6CD49C5239FBC9BD882511A442BD8C06C1FE30550F293C3'
+        '1DE10854B435C068F155E8331CC889FFA641CF524F29D2E153AF752A94F43EBB'
     )
-    for ($i=1; $i -le 3; ++$i) {
+    for ($i=1; $i -le $hashes.Count; ++$i) {
         Write-PlexVideoFixture $zip 'fixture' "renderer $i"
         $source = $source.Replace($hashes[$i-1], (Get-FileHash -LiteralPath "$zip\fixture").Hash)
     }
@@ -143,7 +144,7 @@ try {
     if (Test-Path -LiteralPath (Join-Path $second $template)) { throw 'Backed up an unchanged template.' }
     if (!(Test-Path -LiteralPath "$second\Restore.txt")) { throw 'Missing rollback instructions.' }
 
-    # A themed Plex update must not replace or warn about a working music player.
+    # A themed update must not replace or warn about a working music player.
     Write-PlexVideoFixture $zip $renderer 'renderer 4'
     Write-PlexVideoFixture $zip $video 'video 3'
     Write-PlexVideoFixture $zip $music 'music 2 recompiled'
@@ -156,7 +157,7 @@ try {
         throw 'Unexpected backup for the audio-focus build.'
     }
     $result = & $installer -VodkaDir $target -WarningAction Stop
-    if ($result -ne 'Plex is already up to date.') { throw 'Unexpected reinstall result.' }
+    if ($result -ne 'Netsix is already up to date.') { throw 'Unexpected reinstall result.' }
     # Keep the working music DLL from Plex 0.1.1 without a version warning.
     $music011 = '8440EE3F11437C64C24164A85612058D82F991F5EFD73715E45E7E3DF41900AE'
     Write-PlexVideoFixture $target $music 'music from Plex 0.1.1'
@@ -164,8 +165,19 @@ try {
     [IO.File]::WriteAllText($installer, [IO.File]::ReadAllText($installer).Replace($music011, $hash011))
     & $installer -VodkaDir $target -WarningAction Stop | Out-Null
     Assert-PlexVideoFile $target $music 'music from Plex 0.1.1'
+    # Upgrade the previous shared renderer while retaining the Spotify 0.1.1 player and existing data.
+    $spotify011 = 'FB6619979EBDE9F6D866C3226302E68C422FBEDE171485FABF8D01C5B2C34E98'
+    Write-PlexVideoFixture $target $music 'music from Spotify 0.1.1'
+    $musicDigest = (Get-FileHash -LiteralPath (Join-Path $target $music)).Hash
+    [IO.File]::WriteAllText($installer, [IO.File]::ReadAllText($installer).Replace($spotify011, $musicDigest))
+    Write-PlexVideoFixture $zip $renderer 'Netsix renderer'
+    Write-PlexVideoFixture $zip $video 'Netsix player'
+    & $installer -VodkaDir $target -WarningAction Stop | Out-Null
+    Assert-PlexVideoFile $target $renderer 'Netsix renderer'
+    Assert-PlexVideoFile $target $video 'Netsix player'
+    Assert-PlexVideoFile $target $music 'music from Spotify 0.1.1'
     foreach ($name in $untouched) { Assert-PlexVideoFile $target $name "keep $name" }
-    Write-Output 'Plex installer passed preview, fresh install, version checks, rollback, audio-focus preservation and no-op reinstall.'
+    Write-Output 'Netsix installer passed preview, fresh install, version checks, rollback, audio-focus preservation and no-op reinstall.'
 } finally {
     $scratch = Get-Item -LiteralPath $case
     if ($scratch.Parent.FullName -eq $build -and $scratch.Name -match '^install-test-[0-9a-f]{32}$' -and

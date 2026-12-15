@@ -1,4 +1,4 @@
-// Plex for the VODKA iFruit phone. SPDX-License-Identifier: GPL-3.0-or-later
+// Netsix for the VODKA iFruit phone. SPDX-License-Identifier: GPL-3.0-or-later
 #include <windows.h>
 #include <xinput.h>
 #include <stdio.h>
@@ -386,7 +386,7 @@ static void hide(void)
     visible=0;
 }
 
-// Both codes deliver a new frame and keep the controller locked to Plex.
+// Both codes deliver a new frame and keep the controller locked to Netsix.
 // The shared renderer reloads the saved icon on the style-change frame.
 enum { FRAME_PAD_LOCKED=2, FRAME_MENU_STYLE_CHANGED_LOCKED=4 };
 

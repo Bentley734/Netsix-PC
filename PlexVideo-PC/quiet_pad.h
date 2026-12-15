@@ -7,7 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* VODKA reads SDL in parallel with Plex Video's private XInput poll. Keep the
+/* VODKA reads SDL in parallel with Netsix's private XInput poll. Keep the
  * underlying phone at rest so it cannot beep or rumble on game input.
  * SDL's mappings are process-local and keyed by device GUID, not slot. */
 enum pad_route { PAD_NORMAL, PAD_QUIET, PAD_STICKS };

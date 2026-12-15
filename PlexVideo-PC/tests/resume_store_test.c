@@ -121,6 +121,6 @@ int main(int argc, char **argv) {
     write_file(path, "PlexVideo Resume 1\nhttp://plex.test\t41\t0\t30\t41\t\t\t0\t0\t\t");
     assert(pv_resume_load(path, &loaded) < 0 && !loaded.count);
     assert(!remove(path));
-    puts("Plex Video resume checkpoints passed persistence, server isolation, pagination, and validation");
+    puts("Netsix resume checkpoints passed persistence, server isolation, pagination, and validation");
     return 0;
 }

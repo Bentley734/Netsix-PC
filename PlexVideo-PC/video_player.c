@@ -1,4 +1,4 @@
-/* Plex Video PC. Windows playback through the public LibVLC 3 C API.
+/* Netsix PC. Windows playback through the public LibVLC 3 C API.
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "video_player.h"
 #include "direct.h"
@@ -463,7 +463,7 @@ int video_start_at(const struct pv_config *config, const char *id, int seconds)
     strcpy(player.job.id, id);
     player.pause = player.width = 0;
     player.pending = 1;
-    player.status = (struct video_status){.state = VIDEO_OPENING, .message = "Opening Plex video",
+    player.status = (struct video_status){.state = VIDEO_OPENING, .message = "Opening video",
                                          .position_seconds = seconds};
     WakeConditionVariable(&player.changed);
     ReleaseSRWLockExclusive(&player.lock);

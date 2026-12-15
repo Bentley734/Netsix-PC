@@ -118,7 +118,7 @@ void view_destroy(void)
     back=pixels=NULL; original=bitmap=NULL; dc=NULL;
 }
 
-// Panels and content share Digamma's palette. Keep Plex's own icon,
+// Panels and content share Digamma's palette. Keep Netsix's own icon,
 // stream quality, navigation hints and media glyphs in every theme.
 static void panel(int x,int y,int w,int h,int radius,int selected)
 {
@@ -131,7 +131,7 @@ static void header(struct ui *u)
 {
     int y=u->player ? 22 : 16;
     brand(22,y,38);
-    label(BRAND,is_coast(style) ? INK(0xffffff) : look->text,70,y-2,200,40,"Plex",0);
+    label(BRAND,is_coast(style) ? INK(0xffffff) : look->text,70,y-2,200,40,"Netsix",0);
     int direct=u->high==2 && (!u->player || u->status.direct || u->status.state==VIDEO_OPENING);
     panel(316,y+2,94,33,16,0);
     for (int i=0;i<3;++i)
@@ -228,7 +228,7 @@ static void settings_page(const struct ui *u)
     if (u->setting==SET_ICON) icon_picker(u);
     else if (u->setting==SET_STYLE) style_picker();
     else if (u->setting==SET_VOLUME) {
-        label(MED,look->text,36,424,277,32,"Plex volume",0);
+        label(MED,look->text,36,424,277,32,"Netsix volume",0);
         label(CLOCK,look->accent,325,424,71,32,volume,DT_RIGHT);
         int fill=u->volume*300/100;
         round_box(66,510,300,8,4,look->line);

@@ -1,4 +1,4 @@
-# Convert the existing Plex Video tile to the host's 256x256 RGBA resource.
+# Convert the existing Netsix tile to the host's 256x256 RGBA resource.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $icon = [Drawing.Bitmap]::new((Join-Path $PSScriptRoot 'icon.png'))

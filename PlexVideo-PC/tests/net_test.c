@@ -93,6 +93,6 @@ int main(int argc, char **argv)
     }
     CHECK(!pv_plex_timeline(&config, "123", PV_TIMELINE_PLAYING, 31000, 60000));
     CHECK(!pv_plex_timeline(&config, "123", PV_TIMELINE_STOPPED, 63000, 60000));
-    puts("Plex Video WinHTTP transport, library, streaming setup and timeline passed.");
+    puts("Netsix WinHTTP transport, library, streaming setup and timeline passed.");
     return 0;
 }

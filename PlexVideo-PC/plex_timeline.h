@@ -1,4 +1,4 @@
-// Report live Plex Video playback to Plex Media Server. GPL-3.0-or-later.
+// Report live Netsix playback to Plex Media Server. GPL-3.0-or-later.
 #pragma once
 
 #include <stdint.h>

@@ -272,6 +272,9 @@ int main(int argc, char **argv) {
                   "token=TEST_FIXTURE_ONLY\r\nsection_id=17\r\nplaylist_id=\r\nlimit=5\r\n");
     assert(pv_config_read(fixture, &config) == PV_OK);
     assert(!strcmp(config.base, origin) && strstr(config.headers, credential));
+    assert(strstr(config.headers, "X-Plex-Client-Identifier: vodka-plex-video-pc\r\n"));
+    assert(strstr(config.headers, "X-Plex-Product: Netsix for iFruit\r\n"));
+    assert(strstr(config.headers, "X-Plex-Version: 0.1.3\r\n"));
     assert(!remove(fixture));
 
     struct pv_page page;
@@ -396,6 +399,6 @@ int main(int argc, char **argv) {
            calls == previous && !request.url[0]);
     assert(pv_video_prepare_quality(&config, "100", 0, (enum pv_quality)99, &request) == PV_RESPONSE &&
            calls == previous && !request.url[0]);
-    puts("Plex Video passed library browsing, shared Continue Watching, next episode resolution, and both transcode qualities");
+    puts("Netsix passed library browsing, shared Continue Watching, next episode resolution, and both transcode qualities");
     return 0;
 }

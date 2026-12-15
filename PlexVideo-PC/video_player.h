@@ -1,4 +1,4 @@
-// Plex Video for Windows. GPL-3.0-or-later.
+// Netsix for Windows. GPL-3.0-or-later.
 #pragma once
 
 #include <stdint.h>
