@@ -1,0 +1,122 @@
+"""Build the native phone player and shared VODKA renderer. No live server access."""
+import argparse
+from pathlib import Path
+import hashlib
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile, ZIP_DEFLATED
+
+ROOT = Path(__file__).resolve().parent
+OUT = ROOT / "build"
+DATA = OUT / "mods/PlexVideo"
+MUSIC = ROOT.parent / "Plexify-PC"
+HOST = MUSIC / "paired"
+TOOLS = ROOT.parent / "Digamma/build/toolchain/bin"
+FLAGS = ["-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-I."]
+CORE = ["app.c", "view.c", "catalog.c", "history.c", "art.c", "plex_video.c", "resume_store.c",
+        "plex_timeline.c", "video_player.c", "net.c"]
+LIBS = ["-lgdi32", "-lxinput1_4", "-lwinhttp", "-lole32", "-lwindowscodecs"]
+THEMES = ("iphone", "iphone-dark", "liquid-glass", "liquid-glass-dark",
+          "golden-hour", "golden-hour-dark", "vice-pink", "vice-pink-dark")
+DOCS = ["Install.ps1", "README.md", "NOTICE.txt", "LICENSE", "docs/preview.png",
+        "docs/themes.png", "docs/gallery.md", *[f"docs/themes/{name}.png" for name in THEMES]]
+FILES = [*DOCS,
+         "mods/PlexVideo/Player.dll", "mods/PlexVideo/plex.txt.example", "mods/Plexify/Player.dll",
+         "mods/Digamma.dll"]
+
+
+def run(*args, cwd=ROOT):
+    subprocess.run(args, cwd=cwd, check=True)
+
+
+def ps(script):
+    run("powershell.exe", "-NoProfile", "-File", ROOT / script)
+
+
+def test(cc, ffmpeg):
+    for name, files in [
+        ("plex_video", ["plex_video.c"]), ("plex_timeline", ["plex_timeline.c", "plex_video.c"]),
+        ("resume_store", ["resume_store.c"]), ("catalog", ["catalog.c", "resume_store.c"]),
+        ("navigation", ["resume_store.c"]),
+    ]:
+        exe = OUT / (name + "_test.exe")
+        run(cc, *FLAGS, "tests/" + name + "_test.c", *files, "-o", exe)
+        with TemporaryDirectory(dir=OUT) as temp:
+            run(exe, Path(temp) / "fixture.txt")
+    run(sys.executable, "tests/net_test.py", "--cc", cc)
+    run(sys.executable, "tests/video_player_test.py", "--cc", cc, "--ffmpeg", ffmpeg)
+    run(sys.executable, "tests/smoke_test.py", "--cc", cc, "--ffmpeg", ffmpeg)
+    ps("tests/install_test.ps1")
+
+
+def package():
+    # Ship only built modules, example settings and whitelisted source files.
+    name = OUT / "Plex-PC-v0.1.1-win64.zip"
+    sources = set()
+    for folder, patterns in [
+        (ROOT, ["*.c", "*.h", "*.ps1", "build_pc.py", ".gitignore", "icon.png", "tests/*.c",
+                "tests/*.py", "tests/*.ps1", *DOCS]),
+        (MUSIC, ["*.c", "*.h", "build_pc.py", "Install.ps1", ".gitignore", ".gitattributes",
+                 "tests/*.py", "tests/*.c", "tests/*.ps1", "tests/tone.mp3", "assets/icon.png",
+                 "docs/icon.png", "docs/library.png", "docs/preview.png", "docs/screens.png", "docs/pc-splashes.png",
+                 "vendor/dr_mp3.*", "paired/*.py", "paired/Cargo.*", "paired/LICENSE*",
+                 "paired/src/**/*.rs", "paired/assets/intro/*.png", "paired/assets/plexvideo.rgba",
+                 "paired/artwork/*.png", "paired/artwork/render.c", "paired/artwork/render.ps1",
+                 "paired/artwork/prompts.md"]),
+    ]:
+        for pattern in [*patterns, "LICENSE", "NOTICE.txt", "README.md", "plex.txt.example"]:
+            sources.update(folder.glob(pattern))
+    with ZipFile(name, "w", ZIP_DEFLATED, compresslevel=7) as z:
+        for file in FILES:
+            z.write(OUT / file, file)
+        for f in sorted(sources):
+            z.write(f, Path("source") / f.relative_to(ROOT.parent))
+        z.write(HOST / "build/digamma.rgba", "source/Plexify-PC/paired/assets/digamma.rgba")
+    with ZipFile(name) as z:
+        assert not z.testzip()
+        assert not any(Path(f).name.lower() in ("plex.txt", "resume.txt", "prefs.bin") for f in z.namelist())
+        assert len(z.namelist()) == len(set(z.namelist()))
+        for f in FILES:
+            assert z.read(f) == (OUT / f).read_bytes()
+    print(name, hashlib.sha256(name.read_bytes()).hexdigest())
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--toolchain", type=Path, default=TOOLS)
+    parser.add_argument("--ffmpeg", default=shutil.which("ffmpeg") or r"C:\Program Files\ShareX\ffmpeg.exe")
+    parser.add_argument("--test", action="store_true")
+    parser.add_argument("--package", action="store_true")
+    args = parser.parse_args()
+    tools = args.toolchain.resolve()
+    cc = tools / "x86_64-w64-mingw32-clang.exe"
+    check = args.test or args.package
+    DATA.mkdir(parents=True, exist_ok=True)
+    (OUT / "docs/themes").mkdir(parents=True, exist_ok=True)
+    (OUT / "mods/Plexify").mkdir(exist_ok=True)
+    (ROOT / "docs").mkdir(exist_ok=True)
+    ps("icon.ps1")
+    (OUT / "icon.rc").write_text('101 RCDATA "../Plexify-PC/paired/assets/plexvideo.rgba"\n', encoding="ascii")
+    run(tools / "x86_64-w64-mingw32-windres.exe", "-i", "build/icon.rc", "-o", "build/icon.o")
+    run(cc, *FLAGS, "-shared", "-s", *CORE, "build/icon.o", *LIBS, "-o", DATA / "Player.dll")
+    run(cc, *FLAGS, "tests/preview.c", "view.c", "build/icon.o", "-lgdi32", "-o", OUT / "preview.exe")
+    run(OUT / "preview.exe")
+    ps("tests/preview.ps1")
+    if check:
+        test(cc, args.ffmpeg)
+    switches = ["--test"] if check else []
+    run(sys.executable, "build_pc.py", "--desktop", "--toolchain", tools, *switches, cwd=MUSIC)
+    run(sys.executable, "build.py", *switches, cwd=HOST)
+    shutil.copyfile(HOST / "build/Digamma.dll", OUT / "mods/Digamma.dll")
+    shutil.copyfile(MUSIC / "build/mods/Plexify/Player.dll", OUT / "mods/Plexify/Player.dll")
+    shutil.copyfile(ROOT / "plex.txt.example", DATA / "plex.txt.example")
+    for file in DOCS:
+        shutil.copyfile(ROOT / file, OUT / file)
+    if args.package:
+        package()
+
+
+if __name__ == "__main__":
+    main()

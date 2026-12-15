@@ -1,0 +1,16 @@
+build/
+target/
+dist/
+__pycache__/
+*.pyc
+*.dll
+*.exe
+*.zip
+*.pdb
+*.log
+plex.txt
+prefs.bin
+resume.txt*
+settings.txt
+queue.txt
+player.lock

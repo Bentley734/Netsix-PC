@@ -1,0 +1,10 @@
+/build/
+*.log
+*.dll
+*.exe
+*.zip
+*.pdb
+__pycache__/
+plex.txt
+resume.txt*
+prefs.bin
