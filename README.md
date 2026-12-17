@@ -2,15 +2,17 @@
 
 Stream movies and TV shows from your Plex Media Server on the iFruit phone in GTA VI. Browse your libraries, pick up a title in **Continue Watching**, or choose a show, season and episode. Returning to the phone home screen stops playback.
 
-**[Download v0.1.3 for Windows x64](https://github.com/Bentley734/Netsix-PC/releases/download/v0.1.3/Netsix-PC-v0.1.3-win64.zip)** · [Installation](#installation) · [Upgrading](#upgrading) · [Settings](#settings) · [All eight themes](PlexVideo-PC/docs/gallery.md) · [Controls](#controls)
+**[Download v0.1.4 for Windows x64](https://github.com/Bentley734/Netsix-PC/releases/download/v0.1.4/Netsix-PC-v0.1.4-win64.zip)** · [Installation](#installation) · [Upgrading](#upgrading) · [Settings](#settings) · [All eight themes](PlexVideo-PC/docs/gallery.md) · [Controls](#controls)
 
 ![Libraries, Movies and Now Playing in Vice Pink Dark](PlexVideo-PC/docs/preview.png)
 
 *These screenshots use fictional titles and sample artwork rendered by the Windows app.*
 
-## New in v0.1.3
+## New in v0.1.4
 
-**Plex PC is now Netsix**, matching the PS5 app. Look for **Netsix** on the iFruit home screen. You still stream from your own Plex server. The player keeps its existing `mods\PlexVideo` folder so your Plex connection, resume points and preferences carry over.
+Netsix opens directly in your saved theme. The shared phone renderer skips the splash screen and supports a fourth tile for GameShark when you have it installed. You can still pin an icon or let it follow your theme.
+
+Upgrading from Plex PC? Your resume points, preferences and Plex connection stay in `mods\PlexVideo`.
 
 ![Eight Netsix home screen icons in the light and dark versions of iPhone, Liquid Glass, Golden Hour and Vice Pink](PlexVideo-PC/docs/pc-plex-icons.png)
 
@@ -19,18 +21,16 @@ Stream movies and TV shows from your Plex Media Server on the iFruit phone in GT
 Select **Settings** below the library list, or press **R3** (click the right stick) or **I** from any browsing page. Settings work even when the server is offline. Use up and down to select a row and left and right to change its value.
 
 - **App icon** opens first. Select any icon to keep it, or choose the link symbol for **Match theme**. The header previews your selection.
-- **Menu style** changes the menus, playback controls and splash screen. The video keeps its original colors.
+- **Menu style** changes the menus and playback controls. The video keeps its original colors.
 - **Video quality** and **Volume** control playback in Netsix.
 
 Changes save automatically. Press **B** or **Backspace** to return to the same list and selection. If iFruit still shows a previous icon, close and reopen the phone.
 
 ![Finding Settings below the library list, matching the theme and keeping a fixed icon](PlexVideo-PC/docs/settings.png)
 
-### Themes and splash screens
+### Themes
 
-While browsing, press **LB / RB** or **Q / E** to preview each theme. Choose iPhone, Liquid Glass, Golden Hour or Vice Pink in light or dark. New installations start in **Vice Pink Dark**. The next time you open Netsix, the one-second splash screen uses your last menu style. Sixify and Digamma keep their own selections.
-
-![Netsix splash screens for all eight menu styles](PlexVideo-PC/docs/pc-plex-splashes.png)
+While browsing, press **LB / RB** or **Q / E** to preview each theme. Choose iPhone, Liquid Glass, Golden Hour or Vice Pink in light or dark. New installations start in **Vice Pink Dark**. Netsix opens directly in your saved style. Sixify and Digamma keep their own selections.
 
 ![All eight Netsix themes](PlexVideo-PC/docs/themes.png)
 
@@ -40,10 +40,10 @@ While browsing, press **LB / RB** or **Q / E** to preview each theme. Choose iPh
 
 You need Windows x64, a working VODKA install for GTA VI, access to a Plex Media Server with a movie or TV library, and **64-bit VLC 3**. The phone renderer targets VODKA 0.7.0–0.7.3 and GTA VI 1.0.2.1. The default playback modes use your server’s video transcoder.
 
-If you also want [Digamma PC v0.5.4](https://github.com/Bentley734/Digamma-PC/releases/tag/v0.5.4), **install Digamma first**. Its older installer can reject the newer shared phone renderer. If Digamma is already installed, leave it in place.
+You can install [Digamma PC v0.5.5](https://github.com/Bentley734/Digamma-PC/releases/tag/v0.5.5), Sixify v0.1.3, Netsix v0.1.4 and GameShark v0.2.0 in any order. They share one `mods\Digamma.dll`. Each app is optional. Use the current installers so older versions do not replace the shared file.
 
 1. Install [VLC for Windows](https://www.videolan.org/vlc/download-windows.html) in `C:\Program Files\VideoLAN\VLC`. Keep the `plugins` folder intact. You can leave VLC closed.
-2. Download [Netsix-PC-v0.1.3-win64.zip](https://github.com/Bentley734/Netsix-PC/releases/download/v0.1.3/Netsix-PC-v0.1.3-win64.zip) from the [release](https://github.com/Bentley734/Netsix-PC/releases/tag/v0.1.3). GitHub’s source archives omit the compiled players.
+2. Download [Netsix-PC-v0.1.4-win64.zip](https://github.com/Bentley734/Netsix-PC/releases/download/v0.1.4/Netsix-PC-v0.1.4-win64.zip) from the [release](https://github.com/Bentley734/Netsix-PC/releases/tag/v0.1.4). GitHub’s source archives omit the compiled players.
 3. Close VODKA, GTA VI and the standalone music player. Extract the entire ZIP into its own folder **outside VODKA**.
 4. Open PowerShell in the extracted folder containing `Install.ps1`. Run the first command to preview changes, then the second to install.
 
@@ -61,7 +61,7 @@ If you also want [Digamma PC v0.5.4](https://github.com/Bentley734/Digamma-PC/re
 
 Run the [installer](#installation) over your existing VODKA installation. Leave `mods\PlexVideo` in place. Netsix keeps your server connection, resume points, volume, quality, menu style and icon.
 
-**Netsix works on its own.** Netsix and [Sixify PC v0.1.2](https://github.com/Bentley734/Sixify-PC/releases/tag/v0.1.2) include the same `mods\Digamma.dll`. The renderer supplies the phone labels and splash screens for both players. If you use both apps, run each installer from its own folder to update the menus inside both apps too. Keep only one copy of `Digamma.dll` enabled.
+**Netsix works on its own.** Netsix and [Sixify PC v0.1.3](https://github.com/Bentley734/Sixify-PC/releases/tag/v0.1.3) include the same `mods\Digamma.dll`. Run each installer from its own folder to update both apps. Keep only one copy of `Digamma.dll` enabled.
 
 The Netsix installer preserves Digamma games and saves, music settings and the queue. It can update a recognized legacy music player for automatic audio switching. It leaves unrecognized music builds alone. To roll back, close VODKA and follow `Restore.txt` in the dated `PlexVideo-backup-*` folder under VODKA. Backups are created when existing files are replaced.
 
@@ -73,7 +73,7 @@ Netsix reads the first existing file below. You can use the same Plex connection
 2. `mods/Plexify/plex.txt`
 3. `mods/Spotify/plex.txt`
 
-For a separate connection, copy `plex.txt.example` to `plex.txt` in the PlexVideo folder. Set `url=` to your server address including its port (for example, `http://192.168.1.10:32400`) and put your Plex token after `token=`. Save the file as plain text. Use HTTPS for remote connections. An invalid override stops the lookup, so correct it or remove the override to return to shared settings. Never share your settings file.
+For a separate connection, copy `plex.txt.example` to `plex.txt` in the PlexVideo folder. Set `url=` to your server address including its port (for example, `https://plex.example.com:32400`) and put your Plex token after `token=`. Save the file as plain text. Use HTTPS for remote connections. An invalid override stops the lookup, so correct it or remove the override to return to shared settings. Never share your settings file.
 
 Normal playback sends progress to Plex and stores local resume points in `mods/PlexVideo/resume.txt`. This file includes server addresses, title names, IDs and positions. Keep it private. Continue Watching uses the server's results first, with a local fallback if the request fails. Preferences are kept in `prefs.bin`.
 
@@ -118,3 +118,7 @@ python build_pc.py --toolchain 'D:\llvm-mingw\bin' --ffmpeg 'D:\ffmpeg\bin\ffmpe
 ```
 
 Use `--package` to generate the ZIP and run all tests. The automated tests use synthetic media and local fixtures. The opt-in live diagnostic is excluded from the build and does not report playback progress. The ZIP omits personal configuration, media and resume data. See [NOTICE.txt](NOTICE.txt) and [LICENSE](LICENSE) for credits and terms. This independent mod is unaffiliated with Plex, VideoLAN or Rockstar Games.
+
+## Credits
+
+Netsix builds on Bentley734’s Plex Video and Digamma PC. Thanks to hadobedo for FruitBasket and FruityFish, including the networking work, and to VideoLAN for LibVLC. The shared phone renderer builds on aaddrruuss’s [larp-phone-mod](https://github.com/aaddrruuss/larp-phone-mod) and ReVIctory. See [NOTICE.txt](NOTICE.txt) for source links and licensing.

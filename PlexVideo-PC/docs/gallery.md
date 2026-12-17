@@ -1,6 +1,6 @@
 # Netsix for iFruit · Theme gallery
 
-[Installation](../README.md#installation) · [Controls](../README.md#controls) · [Icons](pc-plex-icons.png) · [Splash screens](pc-plex-splashes.png) · [Download v0.1.3 for Windows x64](https://github.com/Bentley734/Netsix-PC/releases/download/v0.1.3/Netsix-PC-v0.1.3-win64.zip)
+[Installation](../README.md#installation) · [Controls](../README.md#controls) · [Icons](pc-plex-icons.png) · [Download v0.1.4 for Windows x64](https://github.com/Bentley734/Netsix-PC/releases/download/v0.1.4/Netsix-PC-v0.1.4-win64.zip)
 
 Each row shows **Libraries**, **Movies** and **Now Playing** from left to right. The Windows app rendered these screens with fictional titles and sample artwork. Switch themes while browsing with **LB / RB** or **Q / E**. Netsix remembers your choice. Open [Settings](settings.png) with **R3** or **I** to preview all eight app icons.
 

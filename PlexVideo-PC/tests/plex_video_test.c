@@ -274,7 +274,7 @@ int main(int argc, char **argv) {
     assert(!strcmp(config.base, origin) && strstr(config.headers, credential));
     assert(strstr(config.headers, "X-Plex-Client-Identifier: vodka-plex-video-pc\r\n"));
     assert(strstr(config.headers, "X-Plex-Product: Netsix for iFruit\r\n"));
-    assert(strstr(config.headers, "X-Plex-Version: 0.1.3\r\n"));
+    assert(strstr(config.headers, "X-Plex-Version: 0.1.4\r\n"));
     assert(!remove(fixture));
 
     struct pv_page page;

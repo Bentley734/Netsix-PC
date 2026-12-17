@@ -200,7 +200,7 @@ static void style_picker(void)
         round_box(x+5,512,28,12,4,p->panel);
         round_box(x+11,530,16,9,4,p->accent);
     }
-    label(SMALL,look->secondary,26,568,380,32,"The splash screen follows your menu style.",DT_CENTER);
+    label(SMALL,look->secondary,26,568,380,32,"Video colors stay the same in every theme.",DT_CENTER);
 }
 
 static void settings_page(const struct ui *u)

@@ -22,7 +22,7 @@ LIBS = ["-lgdi32", "-lxinput1_4", "-lwinhttp", "-lole32", "-lwindowscodecs"]
 THEMES = ("iphone", "iphone-dark", "liquid-glass", "liquid-glass-dark",
           "golden-hour", "vice-pink", "golden-hour-dark", "vice-pink-dark")
 DOCS = ["Install.ps1", "README.md", "NOTICE.txt", "LICENSE", "docs/preview.png",
-        "docs/pc-plex-icons.png", "docs/pc-plex-splashes.png",
+        "docs/pc-plex-icons.png",
         "docs/themes.png", "docs/settings.png", "docs/gallery.md", *[f"docs/themes/{name}.png" for name in THEMES]]
 FILES = [*DOCS,
          "mods/PlexVideo/Player.dll", "mods/PlexVideo/plex.txt.example", "mods/Plexify/Player.dll",
@@ -60,24 +60,21 @@ def test(cc, ffmpeg):
 
 def package():
     # Ship only built modules, example settings and whitelisted source files.
-    name = OUT / "Netsix-PC-v0.1.3-win64.zip"
+    name = OUT / "Netsix-PC-v0.1.4-win64.zip"
     sources = set()
     for folder, patterns in [
         (ROOT, ["*.c", "*.h", "*.ps1", "build_pc.py", ".gitignore", "icon.png", "tests/*.c",
                 "tests/*.py", "tests/*.ps1", *DOCS]),
         (MUSIC, ["*.c", "*.h", "build_pc.py", "Install.ps1", ".gitignore", ".gitattributes",
                  "tests/*.py", "tests/*.c", "tests/*.ps1", "tests/tone.mp3", "assets/icon.png",
-                 "docs/icon.png", "docs/icon-picker.png", "docs/pc-icon-pickers.png", "docs/library.png", "docs/preview.png", "docs/screens.png", "docs/pc-splashes.png",
+                 "docs/icon.png", "docs/icon-picker.png", "docs/pc-icon-pickers.png", "docs/library.png", "docs/preview.png", "docs/screens.png",
                  "vendor/dr_mp3.*", "paired/.gitignore", "paired/*.py", "paired/Cargo.*", "paired/LICENSE*",
-                 "paired/src/**/*.rs", "paired/assets/intro/*.png", "paired/assets/icons/*.rgba",
+                 "paired/src/**/*.rs", "paired/assets/icons/*.rgba",
                  "paired/artwork/icons/*.png", "paired/artwork/icons.ps1", "paired/artwork/icons/*/*.png",
-                 "paired/assets/intro/*/*.png", "paired/assets/icons/*/*.rgba", "paired/assets/headers/spotify/*.bgra",
-                 "paired/artwork/render-media.c", "paired/artwork/render-media.ps1",
-                 "docs/pc-spotify-icons.png", "docs/pc-spotify-splashes.png", "docs/pc-plex-icons.png", "docs/pc-plex-splashes.png",
+                 "paired/assets/icons/*/*.rgba", "paired/assets/headers/spotify/*.bgra",
+                 "docs/pc-spotify-icons.png", "docs/pc-plex-icons.png",
                  "docs/pc-digamma-icons.png",
-                 "paired/assets/plexvideo.rgba",
-                 "paired/artwork/*.png", "paired/artwork/render.c", "paired/artwork/render.ps1",
-                 "paired/artwork/prompts.md"]),
+                 "paired/assets/gameshark.rgba", "paired/assets/plexvideo.rgba"]),
     ]:
         for pattern in [*patterns, "LICENSE", "NOTICE.txt", "README.md", "plex.txt.example"]:
             sources.update(folder.glob(pattern))
@@ -114,7 +111,7 @@ def main():
                         for i, name in enumerate(THEMES))
     (OUT / "icon.rc").write_text(resources, encoding="ascii")
     run(tools / "x86_64-w64-mingw32-windres.exe", "-i", "build/icon.rc", "-o", "build/icon.o")
-    run(cc, *FLAGS, "-shared", "-s", *CORE, "build/icon.o", *LIBS, "-o", DATA / "Player.dll")
+    run(cc, *FLAGS, "-shared", "-s", "-Wl,--no-insert-timestamp", *CORE, "build/icon.o", *LIBS, "-o", DATA / "Player.dll")
     run(cc, *FLAGS, "tests/preview.c", "view.c", "build/icon.o", "-lgdi32", "-o", OUT / "preview.exe")
     run(OUT / "preview.exe")
     ps("tests/preview.ps1")

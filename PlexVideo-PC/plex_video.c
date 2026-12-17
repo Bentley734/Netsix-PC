@@ -100,7 +100,7 @@ int pv_config_read(const char *path, struct pv_config *config) {
                      "X-Plex-Token: %s\r\n"
                      "X-Plex-Client-Identifier: vodka-plex-video-pc\r\n"
                      "X-Plex-Product: Netsix for iFruit\r\n"
-                     "X-Plex-Version: 0.1.3\r\n"
+                     "X-Plex-Version: 0.1.4\r\n"
                      "X-Plex-Platform: Windows\r\nX-Plex-Device: PC\r\n",
                      token);
     if (h < 0 || (size_t)h >= sizeof parsed.headers) return PV_CONFIG;
